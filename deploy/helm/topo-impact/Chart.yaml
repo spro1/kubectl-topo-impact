@@ -5,8 +5,8 @@ type: application
 version: 0.1.0
 appVersion: "0.1.0"
 kubeVersion: ">=1.27.0-0"
-home: https://github.com/spro1/k8s-topology-viewer
+home: https://github.com/spro1/kubectl-topo-impact
 keywords: [kubernetes, topology, impact-analysis, read-only]
-sources: [https://github.com/spro1/k8s-topology-viewer]
+sources: [https://github.com/spro1/kubectl-topo-impact]
 annotations:
   artifacthub.io/license: Apache-2.0

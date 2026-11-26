@@ -13,7 +13,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/spro1/k8s-topology-viewer/pkg/topo"
+	"github.com/spro1/kubectl-topo-impact/pkg/topo"
 )
 
 //go:embed index.html

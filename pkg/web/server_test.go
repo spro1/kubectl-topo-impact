@@ -10,7 +10,7 @@ import (
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
-	"github.com/spro1/k8s-topology-viewer/pkg/topo"
+	"github.com/spro1/kubectl-topo-impact/pkg/topo"
 )
 
 func TestLocalOnly(t *testing.T) {

@@ -15,7 +15,7 @@ import (
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
 
-	"github.com/spro1/k8s-topology-viewer/pkg/topo"
+	"github.com/spro1/kubectl-topo-impact/pkg/topo"
 )
 
 type ClusterOptions struct {

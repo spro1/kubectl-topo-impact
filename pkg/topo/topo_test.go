@@ -9,8 +9,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
-	"github.com/spro1/k8s-topology-viewer/pkg/source"
-	"github.com/spro1/k8s-topology-viewer/pkg/topo"
+	"github.com/spro1/kubectl-topo-impact/pkg/source"
+	"github.com/spro1/kubectl-topo-impact/pkg/topo"
 )
 
 func fixture(t *testing.T) *topo.Graph {

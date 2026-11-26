@@ -141,7 +141,7 @@ footer a { color: var(--dust); }
       <a href="#zoom" data-i18n="navZoom">How it reads</a>
       <a href="#why" data-i18n="navWhy">Why</a>
       <a href="#start" data-i18n="navStart">Get started</a>
-      <a href="https://github.com/spro1/k8s-topology-viewer">GitHub</a>
+      <a href="https://github.com/spro1/kubectl-topo-impact">GitHub</a>
       <span class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="ko" aria-pressed="false">한국어</button></span>
     </nav>
   </header>
@@ -252,15 +252,15 @@ footer a { color: var(--dust); }
       </div>
       <div class="steps">
         <div class="step"><h3 data-i18n="s1">Install</h3>
-<pre class="term"><span class="p">$</span> <span class="c">go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo_impact@latest</span>
+<pre class="term"><span class="p">$</span> <span class="c">go install github.com/spro1/kubectl-topo-impact/cmd/kubectl-topo_impact@latest</span>
 <span class="p">$</span> <span class="c">kubectl topo-impact version</span>
-<span class="p"># or a binary: github.com/spro1/k8s-topology-viewer/releases</span>
+<span class="p"># or a binary: github.com/spro1/kubectl-topo-impact/releases</span>
 <span class="p"># or in the cluster</span>
 <span class="p">$</span> <span class="c">helm install topo-impact oci://ghcr.io/spro1/charts/topo-impact</span></pre></div>
         <div class="step"><h3 data-i18n="s2">Explore</h3>
 <pre class="term"><span class="p">$</span> <span class="c">kubectl topo-impact serve --open</span>          <span class="p"># your cluster</span>
-<span class="p">$</span> <span class="c">git clone https://github.com/spro1/k8s-topology-viewer.git</span>
-<span class="p">$</span> <span class="c">cd k8s-topology-viewer</span>
+<span class="p">$</span> <span class="c">git clone https://github.com/spro1/kubectl-topo-impact.git</span>
+<span class="p">$</span> <span class="c">cd kubectl-topo-impact</span>
 <span class="p">$</span> <span class="c">kubectl topo-impact serve -f examples/demo/</span> <span class="p"># demo</span>
 <span class="p">$</span> <span class="c">kubectl topo-impact impact deploy/web -n storefront \
     --action delete -f examples/demo/</span></pre></div>
@@ -274,7 +274,7 @@ footer a { color: var(--dust); }
 
   <footer>
     <span data-i18n="foot">topo-impact · English and 한국어 in the CLI and the app (--lang ko). Screenshots use the fictional demo cluster.</span>
-    <span><a href="https://github.com/spro1/k8s-topology-viewer/blob/main/README.md">README</a> · <a href="https://github.com/spro1/k8s-topology-viewer/blob/main/docs/architecture.md" data-i18n="docs">Architecture</a> · <a href="https://github.com/spro1/k8s-topology-viewer/blob/main/docs/security.md" data-i18n="sec">Security</a></span>
+    <span><a href="https://github.com/spro1/kubectl-topo-impact/blob/main/README.md">README</a> · <a href="https://github.com/spro1/kubectl-topo-impact/blob/main/docs/architecture.md" data-i18n="docs">Architecture</a> · <a href="https://github.com/spro1/kubectl-topo-impact/blob/main/docs/security.md" data-i18n="sec">Security</a></span>
   </footer>
 </div>
 

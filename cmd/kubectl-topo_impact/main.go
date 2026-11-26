@@ -18,9 +18,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/spro1/k8s-topology-viewer/pkg/source"
-	"github.com/spro1/k8s-topology-viewer/pkg/topo"
-	"github.com/spro1/k8s-topology-viewer/pkg/web"
+	"github.com/spro1/kubectl-topo-impact/pkg/source"
+	"github.com/spro1/kubectl-topo-impact/pkg/topo"
+	"github.com/spro1/kubectl-topo-impact/pkg/web"
 )
 
 var version = "dev" // set at build time: -ldflags "-X main.version=..."

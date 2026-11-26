@@ -15,7 +15,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/yaml"
 
-	"github.com/spro1/k8s-topology-viewer/pkg/topo"
+	"github.com/spro1/kubectl-topo-impact/pkg/topo"
 )
 
 // Files reads YAML/JSON manifests (files or directories, multi-document, List kinds).

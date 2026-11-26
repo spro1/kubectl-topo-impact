@@ -1,4 +1,4 @@
-module github.com/spro1/k8s-topology-viewer
+module github.com/spro1/kubectl-topo-impact
 
 go 1.27.4
 

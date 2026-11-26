@@ -9,7 +9,7 @@
 [![Go](https://img.shields.io/badge/Go-1.27.4+-00ADD8?logo=go&logoColor=white)](go.mod)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-tested%201.35-326CE5?logo=kubernetes&logoColor=white)](docs/architecture.md#performance-measured)
 [![Status](https://img.shields.io/badge/status-alpha-orange)](#로드맵)
-[![CI](https://github.com/spro1/k8s-topology-viewer/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![CI](https://github.com/spro1/kubectl-topo-impact/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
 [![Read-only](https://img.shields.io/badge/cluster%20access-read--only-2ea44f)](docs/security.md)
 [![i18n](https://img.shields.io/badge/lang-English%20%7C%20%ED%95%9C%EA%B5%AD%EC%96%B4-8A2BE2)](README.md)
 
@@ -67,12 +67,12 @@ Pod → Node.
 
 ### 방법 1: 실행 파일 내려받기 (Go 불필요)
 
-[최신 릴리스](https://github.com/spro1/k8s-topology-viewer/releases/latest)에서 OS(`darwin`, `linux`)와
+[최신 릴리스](https://github.com/spro1/kubectl-topo-impact/releases/latest)에서 OS(`darwin`, `linux`)와
 아키텍처(`amd64`, `arm64`)에 맞는 파일을 받습니다.
 
 ```sh
-VERSION=0.2.0 OS=darwin ARCH=arm64
-curl -fsSLO https://github.com/spro1/k8s-topology-viewer/releases/download/v$VERSION/kubectl-topo_impact_${VERSION}_${OS}_${ARCH}.tar.gz
+VERSION=0.2.1 OS=darwin ARCH=arm64
+curl -fsSLO https://github.com/spro1/kubectl-topo-impact/releases/download/v$VERSION/kubectl-topo_impact_${VERSION}_${OS}_${ARCH}.tar.gz
 tar -xzf kubectl-topo_impact_${VERSION}_${OS}_${ARCH}.tar.gz
 sudo install kubectl-topo_impact_${VERSION}_${OS}_${ARCH}/kubectl-topo_impact /usr/local/bin/
 kubectl topo-impact version
@@ -84,8 +84,8 @@ Windows는 `windows_amd64.zip`을 받아 `kubectl-topo_impact.exe`를 `PATH`에 
 ### 방법 2: 소스에서 빌드
 
 ```sh
-git clone https://github.com/spro1/k8s-topology-viewer.git
-cd k8s-topology-viewer
+git clone https://github.com/spro1/kubectl-topo-impact.git
+cd kubectl-topo-impact
 make install                 # bin/kubectl-topo_impact 빌드 후 /usr/local/bin에 설치
 # 또는: make install PREFIX=$HOME/.local
 ```
@@ -93,7 +93,7 @@ make install                 # bin/kubectl-topo_impact 빌드 후 /usr/local/bin
 ### 방법 3: `go install`
 
 ```sh
-go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo_impact@latest
+go install github.com/spro1/kubectl-topo-impact/cmd/kubectl-topo_impact@latest
 ```
 
 ### 방법 4: Helm으로 클러스터에 설치
