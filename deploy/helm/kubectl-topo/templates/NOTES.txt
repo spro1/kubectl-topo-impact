@@ -1,0 +1,12 @@
+kubectl-topo is running read-only in namespace {{ .Release.Namespace }}.
+
+The UI has no authentication of its own and listens on 127.0.0.1 inside the Pod,
+so only people allowed to port-forward in this namespace can open it:
+
+  kubectl -n {{ .Release.Namespace }} port-forward deploy/{{ include "topo.fullname" . }} {{ .Values.port }}
+  open http://127.0.0.1:{{ .Values.port }}
+
+{{- if .Values.secrets.metadata }}
+
+Note: secrets.metadata=true grants `list secrets` to {{ include "topo.serviceAccount" . }}.
+{{- end }}

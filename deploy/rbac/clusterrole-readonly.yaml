@@ -1,0 +1,51 @@
+# Read-only permissions kubectl-topo needs. No write verbs, and no Secrets:
+# Secret references are shown as "unverified" unless you also grant
+# clusterrole-secrets-metadata.yaml and run with --secrets=metadata.
+# Kinds you leave out are skipped at runtime and their references are marked "forbidden".
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kube-topology-viewer-readonly
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, pods, services, configmaps, serviceaccounts,
+                persistentvolumeclaims, persistentvolumes, nodes]
+    verbs: [list]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets, statefulsets, daemonsets]
+    verbs: [list]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [list]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [list]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, ingressclasses]
+    verbs: [list]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gateways, gatewayclasses, httproutes, referencegrants]
+    verbs: [list]
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses]
+    verbs: [list]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [list]
+  - apiGroups: [policy]
+    resources: [poddisruptionbudgets]
+    verbs: [list]
+---
+# Example binding for a dedicated ServiceAccount (adjust names and namespace).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kube-topology-viewer-readonly
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kube-topology-viewer-readonly
+subjects:
+  - kind: ServiceAccount
+    name: kube-topology-viewer
+    namespace: kube-topology-viewer

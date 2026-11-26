@@ -1,0 +1,56 @@
+{{- if .Values.rbac.create }}
+# Same rules as deploy/rbac/clusterrole-readonly.yaml: keep the two in sync.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "topo.fullname" . }}
+  labels: {{- include "topo.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, pods, services, configmaps, serviceaccounts, persistentvolumeclaims, persistentvolumes, nodes]
+    verbs: [list]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets, statefulsets, daemonsets]
+    verbs: [list]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [list]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [list]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, ingressclasses]
+    verbs: [list]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gateways, gatewayclasses, httproutes, referencegrants]
+    verbs: [list]
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses]
+    verbs: [list]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [list]
+  - apiGroups: [policy]
+    resources: [poddisruptionbudgets]
+    verbs: [list]
+  {{- if .Values.secrets.metadata }}
+  # Opt-in: lets the tool confirm referenced Secrets exist. It requests metadata only.
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [list]
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "topo.fullname" . }}
+  labels: {{- include "topo.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "topo.fullname" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "topo.serviceAccount" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

@@ -1,0 +1,1790 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kubectl topo</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23338ced'/%3E%3Cstop offset='1' stop-color='%239887ef'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url%28%23g%29'/%3E%3Cpath d='M7 16 16 9M7 16l9 7M16 9l9 7M16 23l9-7' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' fill='none' stroke-opacity='.9'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7' cy='16' r='3.2'/%3E%3Ccircle cx='16' cy='9' r='3.2'/%3E%3Ccircle cx='16' cy='23' r='3.2'/%3E%3Ccircle cx='25' cy='16' r='3.6'/%3E%3C/g%3E%3Ccircle cx='25' cy='16' r='1.7' fill='%230aac23'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#070b12">
+<style>
+/* Dark "operations" theme is the default; light is opt-in via the header toggle.
+   Category hues are the validated reference categorical palette (6 slots, both modes);
+   status and severity colors are the fixed status palette and always ship with a text label. */
+:root {
+  color-scheme: dark;
+  --bg: #070b12; --bg2: #0b1220; --panel: rgba(17, 24, 39, .78); --panel-solid: #111827; --card: #111827; --card2: #0f1726;
+  --fg: #e7ecf5; --muted: #95a1b6; --faint: #5f6b80; --line: rgba(148, 163, 184, .14); --line2: rgba(148, 163, 184, .24);
+  --hover: rgba(148, 163, 184, .08); --edge: #46546b; --accent: #5aa2ff; --accent-bg: rgba(90, 162, 255, .14);
+  --ok: #0aac23; --warn: #fbb315; --serious: #f18a59; --bad: #dc3c3d; --unk: #6b7588;
+  --outage: #dc3c3d; --degraded: #f18a59; --action: #fbb315; --info: #338ced;
+  --net: #338ced; --sto: #e76624; --pod: #00a888; --cfg: #d28e05; --infra: #e24d8b; --work: #9887ef; --other: #7b8798;
+  --glow: .55; --grid: rgba(148, 163, 184, .07);
+  --shadow: 0 8px 24px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .04);
+  font: 13px/1.45 "Inter", system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
+:root[data-theme=light] {
+  color-scheme: light;
+  --bg: #eef2f8; --bg2: #e6ecf5; --panel: rgba(255, 255, 255, .86); --panel-solid: #fff; --card: #ffffff; --card2: #f7f9fc;
+  --fg: #172033; --muted: #5d6b82; --faint: #98a3b5; --line: rgba(23, 32, 51, .09); --line2: rgba(23, 32, 51, .16);
+  --hover: rgba(23, 32, 51, .05); --edge: #b3bdcc; --accent: #2563eb; --accent-bg: rgba(37, 99, 235, .1);
+  --net: #257de0; --sto: #f47230; --pod: #00b894; --cfg: #f2a600; --infra: #ee7fac; --work: #6a4ce2;
+  --glow: .25; --grid: rgba(23, 32, 51, .06); --shadow: 0 6px 18px rgba(23, 32, 51, .08);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid; grid-template-rows: 56px 1fr; color: var(--fg);
+  background: radial-gradient(1200px 600px at 10% -10%, rgba(90, 162, 255, .12), transparent 60%),
+              radial-gradient(900px 600px at 110% 110%, rgba(152, 135, 239, .10), transparent 60%), var(--bg);
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.glass { background: var(--panel); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); }
+
+/* header */
+header { display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); position: relative; z-index: 2; }
+.brand { font-weight: 800; letter-spacing: -.01em; display: flex; align-items: center; gap: 9px; white-space: nowrap; font-size: 14px; }
+.brand .logo { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, #338ced, #9887ef); box-shadow: 0 0 18px rgba(90, 162, 255, var(--glow)); }
+.brand small { font-weight: 600; color: var(--muted); font-size: 11px; border: 1px solid var(--line2); border-radius: 6px; padding: 0 6px; }
+.field { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+select, input[type=search] { background: var(--hover); border: 1px solid var(--line2); border-radius: 9px; padding: 7px 10px; }
+select { max-width: 240px; }
+select option { background: var(--panel-solid); }
+.search { position: relative; flex: 1; max-width: 440px; }
+.search input { width: 100%; padding-left: 32px; padding-right: 56px; }
+.search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); }
+.search .count { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 12px; pointer-events: none; }
+.spacer { flex: 1; }
+.btn { background: var(--hover); border: 1px solid var(--line2); border-radius: 9px; padding: 6px 11px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.danger-count { border-color: rgba(220, 60, 61, .6); box-shadow: 0 0 16px rgba(220, 60, 61, calc(var(--glow) * .6)); }
+.btn.danger-count b { background: var(--bad); color: #fff; border-radius: 10px; padding: 0 7px; font-size: 12px; }
+.btn.ok-count::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.icon-btn { width: 34px; height: 34px; justify-content: center; padding: 0; }
+.seg { display: inline-flex; border: 1px solid var(--line2); border-radius: 9px; overflow: hidden; background: var(--hover); }
+.seg button { background: transparent; border: 0; padding: 6px 10px; color: var(--muted); }
+.seg button + button { border-left: 1px solid var(--line2); }
+.seg button[aria-pressed=true] { background: var(--accent-bg); color: var(--accent); font-weight: 700; }
+.live { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(10, 172, 35, .6); animation: ping 2s infinite; }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(10, 172, 35, .55); } 80%, 100% { box-shadow: 0 0 0 8px rgba(10, 172, 35, 0); } }
+
+/* layout */
+main { display: grid; grid-template-columns: 236px 1fr 392px; min-height: 0; }
+aside { overflow: auto; min-height: 0; }
+#side { border-right: 1px solid var(--line); padding: 16px 12px; }
+#panel { border-left: 1px solid var(--line); }
+h3 { font-size: 10.5px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin: 20px 4px 8px; font-weight: 700; }
+h3:first-child { margin-top: 0; }
+.kinds { display: flex; flex-direction: column; gap: 1px; }
+.kind { display: flex; align-items: center; gap: 9px; padding: 5px 7px; border-radius: 7px; border: 0; background: transparent; text-align: left; width: 100%; }
+.kind:hover { background: var(--hover); }
+.kind .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; box-shadow: 0 0 8px currentColor; }
+.kind .n { margin-left: auto; color: var(--faint); font-variant-numeric: tabular-nums; font-size: 12px; }
+.kind[aria-pressed=false] { color: var(--faint); }
+.kind[aria-pressed=false] .sw { background: transparent !important; box-shadow: none; outline: 1.5px solid var(--faint); outline-offset: -1.5px; }
+.toggle { display: flex; align-items: center; gap: 9px; padding: 5px 7px; cursor: pointer; }
+.toggle input { accent-color: var(--accent); }
+.legend { display: grid; gap: 7px; padding: 0 7px; color: var(--muted); font-size: 12px; }
+.legend div { display: flex; align-items: center; gap: 9px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.line { width: 24px; height: 0; border-top: 2px solid var(--edge); display: inline-block; }
+.line.flow { border-top: 2px dashed var(--accent); }
+.line.dangling { border-top: 2px dashed var(--bad); }
+.line.unknown { border-top: 2px dotted var(--edge); }
+
+/* center column: KPI strip + canvas */
+#center { display: grid; grid-template-rows: auto 1fr; min-height: 0; min-width: 0; }
+#kpis { display: grid; grid-template-columns: 1.55fr .95fr .8fr 1.35fr 1.35fr; gap: 10px; padding: 12px 12px 0; }
+.kpi { border: 1px solid var(--line); border-radius: 14px; padding: 11px 13px; min-width: 0; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+.kpi::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .08), transparent); }
+.kpi .k { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
+.kpi .v { font-size: 24px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.15; margin-top: 3px; }
+.kpi .v small { font-size: 13px; color: var(--muted); font-weight: 600; margin-left: 3px; }
+.kpi .sub { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.kpi.crit { border-color: rgba(220, 60, 61, .45); background-image: radial-gradient(120% 120% at 100% 0, rgba(220, 60, 61, .16), transparent 60%); }
+.kpi.crit .v { color: #ff6b6b; text-shadow: 0 0 18px rgba(220, 60, 61, var(--glow)); }
+.kpi.good .v { color: var(--ok); text-shadow: 0 0 18px rgba(10, 172, 35, var(--glow)); }
+.donut-row svg { flex: none; }
+.donut-row { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.donut-row ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 11.5px; color: var(--muted); }
+.donut-row li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.donut-row li b { color: var(--fg); font-variant-numeric: tabular-nums; margin-left: auto; padding-left: 8px; }
+.meter { height: 6px; border-radius: 4px; background: var(--hover); overflow: hidden; margin-top: 8px; display: flex; gap: 2px; }
+.meter span { height: 100%; border-radius: 4px; }
+.bars { display: grid; gap: 5px; margin-top: 6px; }
+.bars .b { display: grid; grid-template-columns: 92px 1fr 28px; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.bars .b span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; }
+.bars .track { height: 6px; border-radius: 4px; background: var(--hover); }
+.bars .fill { height: 100%; border-radius: 0 4px 4px 0; background: linear-gradient(90deg, rgba(51, 140, 237, .5), var(--net)); box-shadow: 0 0 10px rgba(51, 140, 237, calc(var(--glow) * .8)); }
+.bars .b b { color: var(--fg); font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+.stack { display: flex; gap: 2px; height: 10px; margin-top: 10px; }
+.stack span { border-radius: 3px; min-width: 3px; box-shadow: 0 0 10px currentColor; }
+.stack-legend { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+.stack-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.stack-legend b { color: var(--fg); font-weight: 600; }
+
+#canvas { position: relative; overflow: hidden; min-height: 0; margin: 10px 12px 12px; border: 1px solid var(--line); border-radius: 16px;
+  background: radial-gradient(var(--grid) 1px, transparent 1.2px) 0 0 / 22px 22px, linear-gradient(180deg, var(--bg2), var(--bg)); box-shadow: var(--shadow); }
+svg#svg { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; }
+svg#svg.panning { cursor: grabbing; }
+/* network view: solar systems in a starfield */
+#canvas { background: radial-gradient(120% 90% at 50% 40%, #0d1630 0%, #070b18 55%, #04060d 100%) !important; }
+:root[data-theme=light] #canvas { background: radial-gradient(120% 90% at 50% 40%, #f4f7ff 0%, #e8eefb 60%, #dfe6f5 100%) !important; }
+#canvas::before { content: ""; position: absolute; inset: -25%; pointer-events: none; z-index: 0;
+  background: radial-gradient(34% 28% at 22% 30%, rgba(51, 140, 237, .20), transparent 70%),
+              radial-gradient(30% 26% at 78% 66%, rgba(152, 135, 239, .18), transparent 70%),
+              radial-gradient(24% 22% at 62% 16%, rgba(0, 168, 136, .12), transparent 70%),
+              radial-gradient(22% 20% at 30% 84%, rgba(226, 77, 139, .10), transparent 70%);
+  animation: aurora 30s ease-in-out infinite alternate; }
+@keyframes aurora { 50% { transform: translate(4%, -3%) rotate(6deg) scale(1.06); } 100% { transform: translate(-3%, 4%) rotate(-5deg) scale(1.1); } }
+#stars { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+:root[data-theme=light] #stars { opacity: .18; filter: invert(1); }
+#canvas > svg { position: relative; z-index: 1; }
+#viewseg { right: 12px; bottom: 136px; padding: 3px; }
+#viewseg .seg { border: 0; background: transparent; }
+.sys .neb { opacity: .9; }
+.sys .orbit { fill: none; stroke: rgba(160, 190, 255, .16); stroke-width: 1.2; stroke-dasharray: 3 7; }
+.sys.hot .orbit { stroke: rgba(255, 110, 110, .35); }
+.sys .glabel { fill: #e8efff; font-weight: 800; font-size: calc(14px * var(--inv, 1)); letter-spacing: .02em; paint-order: stroke; stroke: rgba(5, 8, 18, .85); stroke-width: calc(5px * var(--inv, 1)); stroke-linejoin: round; }
+.sys .gcount { fill: #9fb3d9; font-weight: 600; }
+.sys.hot .glabel { fill: #ff8a8a; }
+.sys.hot .neb { animation: hot 2.4s ease-in-out infinite; }
+@keyframes hot { 50% { opacity: .55; } }
+:root[data-theme=light] .sys .glabel { fill: #172033; stroke: rgba(255, 255, 255, .9); }
+:root[data-theme=light] .sys .orbit { stroke: rgba(23, 32, 51, .18); }
+.cedge { fill: none; stroke-width: 1.5; stroke-opacity: .55; filter: drop-shadow(0 0 3px currentColor); }
+.cedge.flow { stroke-opacity: .8; }
+.cedge.ghost { display: none; }
+.cedge.ghost.hl, .cedge.ghost.imp, .hov .cedge.ghost.nb { display: inline; }
+.cedge.hl, .hov .cedge.nb { stroke-width: 2.4; stroke-opacity: 1; }
+.bundle { fill: none; stroke: #7fb0ff; stroke-opacity: .22; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(127, 176, 255, .5)); }
+.bundle.flow { stroke-opacity: .32; }
+.hov .bundle { opacity: .12; }
+.orb { cursor: pointer; }
+.orb .pop { animation: pop .9s cubic-bezier(.2, .9, .3, 1.25) backwards; animation-delay: var(--d, 0s); }
+@keyframes pop { from { opacity: 0; transform: scale(.2); } }
+.orb .halo { opacity: .55; transition: opacity .2s; }
+.orb:hover .halo, .orb.sel .halo, .orb.lead .halo { opacity: 1; }
+.orb .hept { stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 0 8px var(--c)); }
+.orb .hept-in { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: 1; stroke-linejoin: round; }
+.orb .ico { pointer-events: none; }
+.orb .kabbr { fill: #fff; font-weight: 800; letter-spacing: .02em; pointer-events: none; }
+.orb .track { fill: none; stroke: rgba(255, 255, 255, .1); stroke-width: 3; }
+.orb .ready { fill: none; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 4px currentColor); }
+.orb .cnt circle { fill: #0b1222; stroke: var(--c); stroke-width: 1.6; }
+.orb .cnt text { fill: #fff; font-size: 10px; font-weight: 800; }
+.orb .pill rect { fill: rgba(8, 12, 26, .82); stroke: rgba(160, 190, 255, .22); stroke-width: 1; }
+.orb .pill text { fill: #eef3ff; font-size: 11.5px; font-weight: 700; }
+.orb.lead .pill rect { fill: rgba(16, 28, 60, .92); stroke: var(--c); }
+.orb.lead .pill text { font-size: 12.5px; }
+:root[data-theme=light] .orb .pill rect { fill: rgba(255, 255, 255, .95); stroke: rgba(23, 32, 51, .15); }
+:root[data-theme=light] .orb .pill text { fill: #172033; }
+.orb.lh .pill, .orb.lh .osev { display: none; }
+.orb .osev { font-size: 10px; font-weight: 800; letter-spacing: .06em; paint-order: stroke; stroke: #050812; stroke-width: 3px; }
+.orb.syn .hept { fill: transparent; stroke-dasharray: 4 3; filter: none; }
+.orb.syn .ico, .orb.syn .kabbr { opacity: .55; }
+.orb.sel .hept, .orb.match .hept { stroke: #fff; stroke-width: 3.2; }
+.orb.target .hept { stroke: #fff; stroke-width: 4; }
+.orb .alarm { fill: none; stroke-width: 2.6; animation: alarm 1.5s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes alarm { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.9); } }
+.vfar .orb:not(.lead) .ico, .vfar .orb:not(.lead) .kabbr { display: none; }
+@media (prefers-reduced-motion: reduce) { #canvas::before, .orb .alarm, .sys.hot .neb, .orb .pop { animation: none; } }
+/* universe: namespaces as galaxies */
+.galaxy { cursor: pointer; }
+.galaxy .ghalo { opacity: .05; filter: blur(18px); transition: opacity .25s; }
+.galaxy:hover .ghalo { opacity: .22; }
+.galaxy .gdisc { opacity: .16; }
+.galaxy.t-warn .ghalo { opacity: .09; }
+.galaxy.t-bad .ghalo { opacity: .16; animation: hot 2.4s ease-in-out infinite; }
+.galaxy.lh .gtext { display: none; }
+.galaxy.lh2 .gstat { display: none; }
+.galaxy .spin { animation: spin-g linear infinite; transform-origin: 0 0; }
+@keyframes spin-g { to { transform: rotate(calc(360deg * var(--dir, 1))); } }
+.galaxy .gpop { animation: pop 1s cubic-bezier(.2, .9, .3, 1.2) backwards; animation-delay: var(--d, 0s); transform-origin: 0 0; }
+.galaxy .ghit { fill: transparent; }
+.galaxy .gname { fill: #eef3ff; font-weight: 800; font-size: calc(15px * min(var(--inv, 1), 2.4)); paint-order: stroke; stroke: rgba(4, 6, 14, .9); stroke-width: calc(5px * min(var(--inv, 1), 2.4)); stroke-linejoin: round; }
+.galaxy .gstat { fill: #9fb3d9; font-weight: 600; font-size: calc(11px * min(var(--inv, 1), 2.4)); paint-order: stroke; stroke: rgba(4, 6, 14, .9); stroke-width: calc(4px * min(var(--inv, 1), 2.4)); }
+.galaxy .gtext { transform: scale(1); }
+.galaxy.t-bad .gname { fill: #ff8a8a; }
+.galaxy.t-warn .gname { fill: #ffd58a; }
+.galaxy.dimg { opacity: .3; }
+:root[data-theme=light] .galaxy .gname { fill: #172033; stroke: rgba(255, 255, 255, .9); }
+:root[data-theme=light] .galaxy .gstat { stroke: rgba(255, 255, 255, .9); fill: #5d6b82; }
+.core-ring { fill: rgba(255, 220, 150, .035); stroke: rgba(255, 220, 150, .25); stroke-width: 1.2; stroke-dasharray: 2 6; }
+.core-label { fill: #ffe3a8; font-weight: 800; font-size: calc(12px * min(var(--inv, 1), 2.4)); letter-spacing: .1em; paint-order: stroke; stroke: rgba(4, 6, 14, .9); stroke-width: 4px; }
+.nstar .nglow { fill: #ffe0a0; opacity: .25; filter: blur(5px); animation: twinkle 3s ease-in-out infinite; }
+.nstar .flare { stroke: rgba(255, 240, 200, .7); stroke-width: 1; }
+.nstar text { fill: #ffe9c2; font-size: 11px; font-weight: 700; paint-order: stroke; stroke: rgba(4, 6, 14, .9); stroke-width: 3px; }
+@keyframes twinkle { 50% { opacity: .5; } }
+.bridge { fill: none; stroke: #9fc6ff; stroke-opacity: .35; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(159, 198, 255, .6)); }
+.load { fill: none; stroke: #ffe0a0; stroke-opacity: 0; transition: stroke-opacity .2s; }
+.load.on { stroke-opacity: .55; }
+#side.uni .toggle, #side.uni h3:nth-of-type(2) { display: none; }
+.glist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.grow { width: 100%; display: grid; grid-template-columns: 10px 1fr auto auto; gap: 8px; align-items: center; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; }
+.grow:hover { background: var(--hover); border-color: var(--line2); }
+.grow .gn { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grow .gs { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+#home[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+#canvas.warping::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .0) 0%, rgba(190, 215, 255, .35) 60%, rgba(255, 255, 255, .85) 100%); animation: warp .65s ease-in forwards; }
+@keyframes warp { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .galaxy .spin, .galaxy .gpop, .nstar .nglow, .galaxy.t-bad .ghalo { animation: none; } }
+/* lanes, sparks, hover, level of detail */
+.lane { fill-opacity: .045; stroke-opacity: .14; stroke-width: 1; }
+#lanes { position: absolute; left: 0; right: 0; top: 8px; height: 26px; pointer-events: none; }
+.lanechip { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: var(--muted); padding: 3px 9px; border-radius: 20px;
+  background: var(--panel); border: 1px solid var(--line2); backdrop-filter: blur(8px); }
+.lanechip .short, #lanes.tight .full { display: none; }
+#lanes.tight .short { display: inline; }
+#lanes.tight .lanechip { letter-spacing: .02em; padding: 3px 8px; }
+#lanes.compact .lbl { display: none; }
+#lanes.compact .lanechip { padding: 3px 7px; gap: 4px; }
+.lanechip b { color: var(--fg); font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: 0; }
+.spark { filter: drop-shadow(0 0 4px currentColor); pointer-events: none; }
+.spark.hot { filter: drop-shadow(0 0 7px currentColor); }
+.hov .node:not(.nb) { opacity: .22; }
+.hov .edge:not(.nb) { opacity: .08; }
+.hov .edge.nb { stroke-opacity: 1; stroke-width: 2.4; }
+.hov #sparks { opacity: .25; }
+.node .bigname { display: none; fill: #fff; font-size: 25px; font-weight: 800; paint-order: stroke; stroke: rgba(0, 0, 0, .35); stroke-width: 3px; }
+.far .node .card { fill: var(--c) !important; fill-opacity: .62; stroke-opacity: 1 !important; stroke-width: 2; }
+.far .node.syn .card { fill-opacity: .18; }
+.far .node .kindt, .far .node .name, .far .node .abbr, .far .node .badge, .far .node .sev { display: none; }
+.far .node .bigname { display: block; }
+.far .node.st-Degraded .card, .far .node.prob .card { stroke: var(--bad) !important; stroke-width: 5; filter: drop-shadow(0 0 14px var(--bad)); }
+.far .edge { stroke-width: 2.2; }
+.far .spark { r: 6px; }
+#tip { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; min-width: 220px; max-width: 320px; padding: 11px 13px;
+  border: 1px solid var(--line2); border-radius: 12px; box-shadow: var(--shadow); }
+#tip .tipname { font-weight: 800; font-size: 15px; margin: 3px 0 7px; word-break: break-all; }
+#tip .tipstats { display: flex; gap: 12px; color: var(--muted); font-size: 12px; margin-top: 8px; }
+#tip .tipprob { margin-top: 7px; font-size: 12px; color: var(--fg); }
+#minimap { left: 12px; bottom: 12px; padding: 6px; }
+#minimap svg { display: block; cursor: crosshair; border-radius: 8px; background: var(--hover); }
+#mmview { fill: rgba(90, 162, 255, .12); stroke: var(--accent); stroke-width: 1.5; }
+.node { cursor: pointer; transition: opacity .2s; }
+.node .card { stroke-width: 1; }
+.node:hover .card { stroke-opacity: 1; }
+.node .abbr { font-size: 9px; font-weight: 800; letter-spacing: .02em; }
+.node .kindt { fill: var(--muted); font-size: 10.5px; }
+.node .name { fill: var(--fg); font-size: 13px; font-weight: 700; }
+.node.syn .card { stroke-dasharray: 4 3; fill: transparent !important; }
+.node.syn .name { fill: var(--muted); font-weight: 500; }
+.node.sel .card { stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 10px rgba(90, 162, 255, var(--glow))); }
+.node.match .card { stroke: var(--accent); stroke-width: 1.6; }
+.node.target .card { stroke: var(--fg); stroke-width: 2.5; }
+.node .sev { font-size: 9.5px; font-weight: 800; letter-spacing: .06em; }
+.node.sev-outage .card { stroke: var(--outage); stroke-width: 2; filter: drop-shadow(0 0 12px rgba(220, 60, 61, var(--glow))); }
+.node.sev-degraded .card { stroke: var(--degraded); stroke-width: 2; filter: drop-shadow(0 0 10px rgba(241, 138, 89, var(--glow))); }
+.node.sev-action-required .card { stroke: var(--action); stroke-width: 2; filter: drop-shadow(0 0 10px rgba(251, 179, 21, var(--glow))); }
+.node.sev-info .card { stroke: var(--info); stroke-width: 1.6; }
+.node .ring { filter: drop-shadow(0 0 5px currentColor); }
+.node.st-Degraded .pulse { animation: pulse 1.6s ease-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes pulse { 0% { opacity: .7; transform: scale(1); } 100% { opacity: 0; transform: scale(2.6); } }
+.dim { opacity: .14; }
+.edge { fill: none; stroke-width: 1.4; stroke-opacity: .55; transition: opacity .2s; }
+.edge.flow { stroke-dasharray: 5 7; animation: flow 1.1s linear infinite; stroke-opacity: .85; }
+@keyframes flow { to { stroke-dashoffset: -12; } }
+.edge.s-dangling, .edge.s-not-permitted { stroke: var(--bad) !important; stroke-dasharray: 5 4; stroke-opacity: .95; animation: none; }
+.edge.s-forbidden, .edge.s-unknown { stroke-dasharray: 1.5 4; animation: none; }
+.edge.hl { stroke-width: 2.4; stroke-opacity: 1; filter: drop-shadow(0 0 4px currentColor); }
+.edge.imp { stroke: var(--outage) !important; stroke-width: 2.2; stroke-opacity: .95; stroke-dasharray: 5 7; animation: flow .8s linear infinite; }
+.elabel { font-size: 10px; font-weight: 700; fill: var(--fg); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; letter-spacing: .03em; }
+.overlay { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--muted); text-align: center; padding: 24px; }
+.overlay .box { max-width: 440px; pointer-events: auto; }
+.overlay .err { color: var(--bad); }
+.radar { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; border: 1px solid var(--line2); position: relative;
+  background: conic-gradient(from 0deg, rgba(90, 162, 255, .5), transparent 25%); animation: spin 1.4s linear infinite; }
+.radar::after { content: ""; position: absolute; inset: 22px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .radar, .live i, .node.st-Degraded .pulse { animation: none; }
+  .edge.flow, .edge.imp { animation: none; }
+  .node, .edge { transition: none; }
+}
+.floating { position: absolute; display: flex; gap: 7px; align-items: center; border: 1px solid var(--line2); border-radius: 12px; padding: 5px; box-shadow: var(--shadow); }
+#zoom { right: 12px; bottom: 12px; flex-direction: column; }
+#zoom button { width: 30px; height: 30px; border: 0; background: transparent; border-radius: 7px; font-size: 16px; }
+#zoom button:hover { background: var(--hover); }
+#focusbar { left: 50%; top: 12px; transform: translateX(-50%); padding: 5px 6px 5px 12px; white-space: nowrap; }
+#focusbar .lbl, #impactbar .lbl { color: var(--muted); }
+#focusbar .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line2); border-radius: 8px; }
+#focusbar .stepper button { border: 0; background: transparent; width: 26px; height: 26px; }
+#focusbar .stepper span { min-width: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+#impactbar { left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 8px 6px 14px; white-space: nowrap; border-color: rgba(220, 60, 61, .5); box-shadow: 0 0 24px rgba(220, 60, 61, calc(var(--glow) * .5)), var(--shadow); }
+
+/* panel */
+.pane { padding: 16px 18px; }
+.pane + .pane { border-top: 1px solid var(--line); }
+.kindline { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 7px; }
+.title { font-size: 18px; font-weight: 800; margin: 3px 0 8px; word-break: break-all; letter-spacing: -.01em; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 9px; border-radius: 20px; background: var(--hover); border: 1px solid var(--line); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.actions { margin-top: 14px; display: grid; gap: 9px; }
+.actions .seg button { color: var(--fg); }
+.actions .seg button:hover { background: var(--hover); }
+.hint { color: var(--muted); font-size: 12px; }
+.rels { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.rel { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--hover); }
+.rel-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.relname { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; font-weight: 700; color: var(--accent); background: var(--accent-bg); border-radius: 5px; padding: 1px 6px; }
+.link { background: none; border: 0; padding: 0; color: var(--accent); text-align: left; word-break: break-all; }
+.link:hover { text-decoration: underline; }
+.tag { font-size: 11px; border-radius: 5px; padding: 0 6px; border: 1px solid var(--line2); color: var(--muted); }
+.tag.bad { color: #ff6b6b; border-color: currentColor; }
+.tag.weak { border-style: dashed; }
+.ev { list-style: none; margin: 7px 0 0; padding: 0; display: grid; gap: 3px; }
+.ev li { display: flex; gap: 6px; flex-wrap: wrap; align-items: baseline; }
+.ev code { color: var(--fg); word-break: break-all; }
+.ev .t { color: var(--faint); font-size: 11px; }
+.kv { color: var(--muted); font-size: 11px; }
+details summary { cursor: pointer; color: var(--muted); }
+.labels { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.labels code { background: var(--hover); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: 11px; }
+.findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.finding { border-left: 3px solid var(--line); padding: 5px 0 5px 11px; }
+.finding.outage { border-color: var(--outage); } .finding.degraded { border-color: var(--degraded); }
+.finding.action-required { border-color: var(--action); } .finding.info { border-color: var(--info); }
+.sevtag { font-size: 10px; font-weight: 800; letter-spacing: .05em; border-radius: 5px; padding: 1px 7px; color: #fff; }
+.sevtag.outage { background: var(--outage); box-shadow: 0 0 10px rgba(220, 60, 61, var(--glow)); } .sevtag.degraded { background: var(--degraded); color: #1b1206; }
+.sevtag.action-required { background: var(--action); color: #1b1406; } .sevtag.info { background: var(--info); }
+.path { color: var(--faint); font-size: 11px; margin-top: 2px; }
+.callout { background: var(--hover); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; color: var(--muted); font-size: 12px; }
+.callout.warn { border-left: 3px solid var(--warn); }
+.problem { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.problem:last-child { border-bottom: 0; }
+.code { font-family: ui-monospace, Menlo, monospace; font-size: 10px; font-weight: 800; color: #ff6b6b; border: 1px solid currentColor; border-radius: 5px; padding: 0 6px; }
+kbd { font-family: inherit; font-size: 11px; border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; background: var(--hover); }
+.tips { display: grid; gap: 8px; }
+@media (max-width: 1280px) { #kpis { grid-template-columns: repeat(3, 1fr); } #kpis .kpi:nth-child(n+4) { display: none; } }
+@media (max-width: 1100px) { main { grid-template-columns: 0 1fr 340px; } #side { display: none; } }
+</style>
+</head>
+<body>
+<header class="glass">
+  <div class="brand"><span class="logo"><svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 16 16 9M7 16l9 7M16 9l9 7M16 23l9-7" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none" stroke-opacity=".9"/><g fill="#fff"><circle cx="7" cy="16" r="3.4"/><circle cx="16" cy="9" r="3.4"/><circle cx="16" cy="23" r="3.4"/><circle cx="25" cy="16" r="3.8"/></g><circle cx="25" cy="16" r="1.8" fill="#0aac23"/></svg></span>kubectl topo <small id="modebadge"></small></div>
+  <button class="btn" id="home" title="Universe">🌌 <span data-t="universe"></span></button>
+  <label class="field"><span data-t="namespace"></span><select id="ns"></select></label>
+  <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false"><span class="count" id="qcount"></span></div>
+  <div class="spacer"></div>
+  <span class="live" id="stamp"></span>
+  <button class="btn" id="problems"></button>
+  <button class="btn" id="refresh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg><span data-t="rescan"></span></button>
+  <div class="seg" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="ko">한국어</button></div>
+  <button class="btn icon-btn" id="theme" aria-label="Theme"></button>
+</header>
+<main>
+  <aside id="side" class="glass" aria-label="Filters">
+    <h3 data-t="kinds"></h3>
+    <div class="kinds" id="kinds"></div>
+    <h3 data-t="view"></h3>
+    <label class="toggle"><input type="checkbox" id="groupPods"> <span data-t="groupPods"></span></label>
+    <label class="toggle"><input type="checkbox" id="oldRS"> <span data-t="oldRS"></span></label>
+    <h3 data-t="legend"></h3>
+    <div class="legend" id="legend"></div>
+  </aside>
+  <div id="center">
+  <section id="kpis" aria-label="Summary"></section>
+  <section id="canvas" aria-label="Graph">
+    <canvas id="stars" aria-hidden="true"></canvas>
+    <svg id="svg" role="img" aria-labelledby="svgtitle"><title id="svgtitle">Topology graph</title>
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 9 5 0 9z" fill="var(--edge)"/></marker>
+        <marker id="arrow-hl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 9 5 0 9z" fill="var(--accent)"/></marker>
+        <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 9 5 0 9z" fill="var(--bad)"/></marker>
+      </defs>
+      <g id="vp"><g id="cols"></g><g id="edges"></g><g id="sparks"></g><g id="labels"></g><g id="nodes"></g></g>
+    </svg>
+    <div class="floating glass" id="focusbar" hidden></div>
+    <div class="floating glass" id="impactbar" hidden></div>
+    <div class="floating glass" id="viewseg"><div class="seg" role="group" aria-label="Layout"><button data-layout="orbit"></button><button data-layout="flow"></button></div></div>
+    <div class="floating glass" id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit">⤢</button></div>
+    <div id="lanes" aria-hidden="true"></div>
+    <div id="tip" class="glass" role="tooltip" hidden></div>
+    <div class="floating glass" id="minimap" hidden><svg width="196" height="124" aria-label="Minimap"><g id="mmnodes"></g><rect id="mmview"/></svg></div>
+    <div class="overlay" id="overlay" hidden></div>
+  </section>
+  </div>
+  <aside id="panel" class="glass" aria-label="Details" aria-live="polite"></aside>
+</main>
+<script id="boot" type="application/json">{{BOOT}}</script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const BOOT = JSON.parse($("#boot").textContent);
+
+/* ---------- i18n ---------- */
+const DICT = {
+  en: {
+    namespace: "Namespace", allNamespaces: "All namespaces", search: "Search resources", rescan: "Rescan",
+    problems: "Problems", noProblems: "No problems", kinds: "Kinds", view: "View", legend: "Legend",
+    groupPods: "Group Pods by owner", oldRS: "Show inactive ReplicaSets", showAll: "Show all",
+    healthy: "Healthy", progressing: "Progressing", degraded: "Degraded", unknownStatus: "Unknown",
+    resolved: "resolved", dangling: "missing", "not-permitted": "not permitted", forbidden: "no permission", unknown: "unverified",
+    edgeOk: "Reference", edgeBad: "Broken reference", edgeUnk: "Not verified",
+    scanning: "Scanning cluster…", loadFailed: "Could not load the topology", retry: "Retry",
+    empty: "No resources in this namespace.", noMatch: "Nothing matches the current filters.",
+    scannedAt: "Scanned {0}", resources: "Resources", relations: "Relations",
+    overviewHint: "Click a resource to see how it connects and why. Double-click to focus on it.",
+    keys: "Keys", keySearch: "search", keyEsc: "clear selection", keyFit: "fit to screen",
+    warnings: "Warnings", outgoing: "Outgoing", incoming: "Incoming", labels: "Labels", members: "Pods",
+    focus: "Focus", focusOn: "Focus", depth: "Depth", clear: "Clear", up: "Up", down: "Down", both: "Both",
+    impact: "What if…", del: "Deleted", change: "Changed", unavailable: "Unavailable",
+    impactOf: "Impact if {0} is {1}", running: "Analyzing…", noImpact: "No impact found by the modeled rules.",
+    unanalyzed: "Not analyzed", unanalyzedHint: "These depend on the target, but no rule covers this action. Treat as unknown, not safe.",
+    limits: "Limits", closeImpact: "Close", affected: "{0} affected",
+    staticImpact: "Impact analysis needs `kubectl topo serve`.", expand: "Show individual Pods", collapse: "Group Pods",
+    problemsTitle: "Problems", unverifiedNote: "{0} references could not be verified (no permission or not collected).",
+    copyId: "Copy ID", copied: "Copied", synthetic: "Known only from a reference", via: "via",
+    "outage": "OUTAGE", "degradedSev": "DEGRADED", "action-required": "ACTION", "info": "INFO",
+    health: "Health", podsReady: "Pods ready", topRelations: "Top relations", composition: "Composition",
+    healthyPct: "healthy", noWorkloads: "no workloads", unverifiedShort: "{0} unverified", allClear: "all references resolve",
+    live: "Live", offline: "Offline snapshot", themeDark: "Dark theme", themeLight: "Light theme",
+    catnet: "Network", catwork: "Workloads", catpod: "Pods", catcfg: "Config", catsto: "Storage", catinfra: "Infra", catother: "Other",
+    col0: "CLASSES", col1: "GATEWAYS", col2: "ROUTES", col3: "SERVICES", col4: "WORKLOADS", col5: "CONTROLLERS", col6: "PODS", col7: "CONFIG · STORAGE", col8: "INFRA", "col3.5": "OPERATORS · CRD",
+    cs0: "CLASS", cs1: "GW", cs2: "ROUTE", cs3: "SVC", "cs3.5": "CRD", cs4: "WORK", cs5: "CTRL", cs6: "POD", cs7: "CONF", cs8: "INFRA",
+    trafficFlow: "Traffic path", viewNetwork: "Systems", viewFlow: "Flow",
+    universe: "Universe", universeAll: "Universe (all namespaces)", universeTitle: "Cluster universe", galaxies: "Galaxies", namespacesUnit: " namespaces", nodesUnit: " nodes",
+    clusterCore: "Cluster core", galaxy: "Galaxy", clickToEnter: "Click to fly in", uniDenied: "Your account cannot list resources across the cluster, so the universe is empty. Showing namespace {0}.", bridgeLegend: "Cross-namespace route", largestGalaxies: "Largest galaxies", bridgesN: "{0} intergalactic routes", uniStat: "apps {0} · pods {1}/{2}",
+    universeHint: "Each galaxy is a namespace: size is the number of resources, colour is health. Arcs are cross-namespace references. Click a galaxy to fly in; Esc flies back out.",
+  },
+  ko: {
+    namespace: "네임스페이스", allNamespaces: "전체 네임스페이스", search: "리소스 검색", rescan: "다시 스캔",
+    problems: "문제", noProblems: "문제 없음", kinds: "종류", view: "보기", legend: "범례",
+    groupPods: "Pod를 소유자별로 묶기", oldRS: "비활성 ReplicaSet 표시", showAll: "모두 표시",
+    healthy: "정상", progressing: "진행 중", degraded: "이상", unknownStatus: "알 수 없음",
+    resolved: "확인됨", dangling: "대상 없음", "not-permitted": "허용 안 됨", forbidden: "권한 없음", unknown: "미검증",
+    edgeOk: "참조", edgeBad: "깨진 참조", edgeUnk: "미검증 참조",
+    scanning: "클러스터를 스캔하는 중…", loadFailed: "토폴로지를 불러오지 못했습니다", retry: "다시 시도",
+    empty: "이 네임스페이스에 리소스가 없습니다.", noMatch: "현재 필터와 일치하는 리소스가 없습니다.",
+    scannedAt: "{0} 스캔", resources: "리소스", relations: "관계",
+    overviewHint: "리소스를 클릭하면 연결 관계와 근거를 볼 수 있습니다. 더블클릭하면 해당 리소스에 포커스합니다.",
+    keys: "단축키", keySearch: "검색", keyEsc: "선택 해제", keyFit: "화면 맞춤",
+    warnings: "경고", outgoing: "나가는 관계", incoming: "들어오는 관계", labels: "레이블", members: "Pod 목록",
+    focus: "포커스", focusOn: "포커스", depth: "깊이", clear: "해제", up: "위", down: "아래", both: "양방향",
+    impact: "만약…", del: "삭제되면", change: "변경되면", unavailable: "중단되면",
+    impactOf: "{0}이(가) {1} 영향", running: "분석 중…", noImpact: "정의된 규칙으로는 영향이 발견되지 않았습니다.",
+    unanalyzed: "분석하지 않음", unanalyzedHint: "대상에 의존하지만 이 액션에 대한 규칙이 없습니다. 안전하다는 뜻이 아니라 알 수 없다는 뜻입니다.",
+    limits: "한계", closeImpact: "닫기", affected: "{0}개 영향",
+    staticImpact: "영향 분석은 `kubectl topo serve`에서 사용할 수 있습니다.", expand: "Pod 개별 표시", collapse: "Pod 묶기",
+    problemsTitle: "문제", unverifiedNote: "참조 {0}건은 확인하지 못했습니다 (권한 없음 또는 미수집).",
+    copyId: "ID 복사", copied: "복사됨", synthetic: "참조로만 알려진 리소스", via: "근거",
+    "outage": "중단", "degradedSev": "저하", "action-required": "조치 필요", "info": "정보",
+    health: "상태", podsReady: "Pod 준비", topRelations: "주요 관계", composition: "구성",
+    healthyPct: "정상", noWorkloads: "워크로드 없음", unverifiedShort: "미검증 {0}건", allClear: "모든 참조 확인됨",
+    live: "라이브", offline: "오프라인 스냅샷", themeDark: "다크 테마", themeLight: "라이트 테마",
+    catnet: "네트워크", catwork: "워크로드", catpod: "Pod", catcfg: "설정", catsto: "스토리지", catinfra: "인프라", catother: "기타",
+    col0: "클래스", col1: "게이트웨이", col2: "라우트", col3: "서비스", col4: "워크로드", col5: "컨트롤러", col6: "POD", col7: "설정 · 스토리지", col8: "인프라", "col3.5": "오퍼레이터 · CRD",
+    cs0: "클래스", cs1: "GW", cs2: "라우트", cs3: "서비스", "cs3.5": "CRD", cs4: "워크로드", cs5: "컨트롤러", cs6: "POD", cs7: "설정", cs8: "인프라",
+    trafficFlow: "트래픽 경로", viewNetwork: "태양계", viewFlow: "흐름",
+    universe: "우주", universeAll: "우주 (전체 네임스페이스)", universeTitle: "클러스터 우주", galaxies: "은하", namespacesUnit: "개 네임스페이스", nodesUnit: "개 노드",
+    clusterCore: "클러스터 코어", galaxy: "은하", clickToEnter: "클릭하면 은하로 들어갑니다", uniDenied: "이 계정은 클러스터 전체를 조회할 권한이 없어 우주가 비어 있습니다. {0} 네임스페이스를 보여 줍니다.", bridgeLegend: "네임스페이스 간 항로", largestGalaxies: "큰 은하", bridgesN: "은하 간 항로 {0}개", uniStat: "앱 {0} · Pod {1}/{2}",
+    universeHint: "은하 하나가 네임스페이스입니다. 크기는 리소스 수, 색은 상태입니다. 은하 사이의 호는 네임스페이스를 넘는 참조입니다. 은하를 클릭하면 안으로 들어가고, Esc를 누르면 다시 나옵니다.",
+  },
+};
+let lang = localStorage.getItem("topo.lang") || BOOT.lang || "en";
+if (!DICT[lang]) lang = "en";
+const t = (k, ...a) => (DICT[lang][k] ?? DICT.en[k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i]);
+const sevLabel = s => t(s === "degraded" ? "degradedSev" : s);
+const statusLabel = s => t({ Healthy: "healthy", Progressing: "progressing", Degraded: "degraded" }[s] || "unknownStatus");
+
+/* ---------- model ---------- */
+const COL = { GatewayClass: 0, IngressClass: 0, Gateway: 1, HTTPRoute: 2, Ingress: 2, Service: 3, HorizontalPodAutoscaler: 3,
+  EndpointSlice: 4, Deployment: 4, StatefulSet: 4, DaemonSet: 4, CronJob: 4, ReplicaSet: 5, Job: 5, PodDisruptionBudget: 5,
+  Pod: 6, ConfigMap: 7, Secret: 7, ServiceAccount: 7, PersistentVolumeClaim: 7, PersistentVolume: 8, StorageClass: 8, Node: 8 };
+const CAT = { GatewayClass: "net", IngressClass: "net", Gateway: "net", HTTPRoute: "net", Ingress: "net", Service: "net", EndpointSlice: "net",
+  Deployment: "work", StatefulSet: "work", DaemonSet: "work", CronJob: "work", ReplicaSet: "work", Job: "work", HorizontalPodAutoscaler: "work", PodDisruptionBudget: "work",
+  Pod: "pod", ConfigMap: "cfg", Secret: "cfg", ServiceAccount: "cfg", PersistentVolumeClaim: "sto", PersistentVolume: "sto", StorageClass: "sto", Node: "infra" };
+const col = n => COL[n.kind] ?? 3.5; // kinds we do not model (CRDs, usually operators owning workloads)
+const cat = k => CAT[k] || "other";
+const STATUS_COLOR = { Healthy: "var(--ok)", Progressing: "var(--warn)", Degraded: "var(--bad)" };
+const SEV_RANK = { info: 0, "action-required": 1, degraded: 2, outage: 3 };
+const W = 224, H = 58, GX = 74, GY = 18, TOP = 34;
+const CATS = ["net", "work", "pod", "cfg", "sto", "infra"];
+const ABBR = { GatewayClass: "GWC", IngressClass: "IGC", Gateway: "GW", HTTPRoute: "HR", Ingress: "ING", Service: "SVC", EndpointSlice: "EPS",
+  Deployment: "DEP", StatefulSet: "STS", DaemonSet: "DS", CronJob: "CJ", ReplicaSet: "RS", Job: "JOB", HorizontalPodAutoscaler: "HPA",
+  PodDisruptionBudget: "PDB", Pod: "POD", ConfigMap: "CM", Secret: "SEC", ServiceAccount: "SA", PersistentVolumeClaim: "PVC",
+  PersistentVolume: "PV", StorageClass: "SC", Node: "NODE" };
+const abbr = k => ABBR[k] || (k.replace(/[a-z]/g, "").length > 1 ? k.replace(/[a-z]/g, "").slice(0, 4) : k.slice(0, 3).toUpperCase());
+const FLOW = new Set(["ROUTES_TO", "SELECTS", "TARGETS", "ATTACHES_TO", "HAS_ENDPOINTS"]); // request path: animated
+let theme = localStorage.getItem("topo.theme") || "dark";
+$("#svg defs").insertAdjacentHTML("beforeend", [...CATS, "other"].map(c =>
+  `<linearGradient id="g-${c}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--${c});stop-opacity:.22"/><stop offset=".55" style="stop-color:var(--card);stop-opacity:1"/><stop offset="1" style="stop-color:var(--card2);stop-opacity:1"/></linearGradient>`).join(""));
+
+const S = {
+  level: BOOT.mode === "serve" ? "universe" : "galaxy", uni: null, U: null,
+  layout: localStorage.getItem("topo.layout") === "flow" ? "flow" : "orbit", orbitPos: null,
+  mode: BOOT.mode, ns: BOOT.namespace || "", namespaces: [],
+  graph: null, check: null, loading: false, error: null,
+  hidden: new Set(["EndpointSlice"]), groupPods: true, oldRS: false, expanded: new Set(),
+  selected: null, focus: null, depth: 2, dir: "both", query: "",
+  impact: null, impactBusy: false, panel: "auto", view: { x: 0, y: 0, k: 1 }, D: null,
+};
+
+/* ---------- data ---------- */
+async function api(path) {
+  const r = await fetch(path, { headers: { Accept: "application/json" } });
+  const j = await r.json().catch(() => ({ error: r.statusText }));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+async function load(refresh = false) {
+  if (S.mode === "static") {
+    S.graph = BOOT.data.graph; S.check = BOOT.data.check;
+    const set = new Set(S.graph.nodes.map(n => n.namespace).filter(Boolean));
+    S.namespaces = [...set].sort();
+    return rebuild(true);
+  }
+  S.loading = true; S.error = null; renderOverlay();
+  $("#refresh").disabled = true;
+  try {
+    const p = new URLSearchParams({ namespace: S.ns, lang, refresh: refresh ? "1" : "" });
+    const j = await api("/api/v1/graph?" + p);
+    S.graph = j.graph; S.check = j.check;
+    if (S.selected && !S.graph.nodes.some(n => n.id === S.selected)) S.selected = null;
+    if (S.impact) S.impact = null;
+  } catch (e) { S.error = e.message; S.graph = null; }
+  S.loading = false; $("#refresh").disabled = false;
+  rebuild(true);
+}
+async function loadNamespaces() {
+  if (S.mode === "static") return;
+  try { S.namespaces = await api("/api/v1/namespaces"); } catch { S.namespaces = [S.ns]; }
+  if (!S.namespaces.includes(S.ns)) S.namespaces.unshift(S.ns);
+  renderHeader();
+}
+
+/* ---------- derive the displayed graph ---------- */
+function derive() {
+  const g = S.graph;
+  g.nodes = g.nodes || []; g.edges = g.edges || []; g.warnings = g.warnings || [];
+  const byId = new Map(g.nodes.map(n => [n.id, n]));
+  let base = g.nodes;
+  if (S.mode === "static" && S.ns) { // offline export of many namespaces: filter client-side, keep direct neighbors
+    const keep = new Set(g.nodes.filter(n => n.namespace === S.ns).map(n => n.id));
+    for (const e of g.edges) {
+      if (keep.has(e.source) && !byId.get(e.target).namespace) keep.add(e.target);
+      if (keep.has(e.target) && !byId.get(e.source).namespace) keep.add(e.source);
+    }
+    base = g.nodes.filter(n => keep.has(n.id));
+  }
+  const ownerOf = new Map(), groups = new Map();
+  for (const e of g.edges) if (e.relation === "OWNS" && byId.get(e.target).kind === "Pod") ownerOf.set(e.target, e.source);
+  for (const [p, o] of ownerOf) (groups.get(o) || groups.set(o, []).get(o)).push(byId.get(p));
+  const hide = n => S.hidden.has(n.kind) || (!S.oldRS && n.kind === "ReplicaSet" && n.summary && n.summary.replicas === 0);
+
+  const disp = new Map(), nodes = new Map();
+  for (const n of base) {
+    if (hide(n)) continue;
+    const o = ownerOf.get(n.id), members = o && groups.get(o);
+    if (S.groupPods && members && members.length > 1 && !S.expanded.has(o)) {
+      const id = "group:" + o;
+      disp.set(n.id, id);
+      if (!nodes.has(id)) {
+        const owner = byId.get(o), ready = members.filter(m => m.summary && m.summary.ready).length;
+        nodes.set(id, { id, podGroup: true, owner: o, kind: "Pod", namespace: n.namespace, name: owner ? owner.name : o, members, ready,
+          status: !g.scope.live ? "Unknown" : ready === members.length ? "Healthy" : ready === 0 ? "Degraded" : "Progressing",
+          reason: `${ready}/${members.length} ready` });
+      }
+      continue;
+    }
+    disp.set(n.id, n.id); nodes.set(n.id, n);
+  }
+  const edges = new Map();
+  for (const e of g.edges) {
+    const s = disp.get(e.source), d = disp.get(e.target);
+    if (!s || !d || s === d) continue;
+    const k = s + "|" + e.relation + "|" + d;
+    let de = edges.get(k);
+    if (!de) edges.set(k, de = { id: k, source: s, target: d, relation: e.relation, state: e.state, orig: [] });
+    de.orig.push(e);
+    if (e.state !== "resolved") de.state = e.state;
+  }
+  for (const e of g.edges) for (const id of [e.source, e.target]) { // why a synthetic node is shown: missing, unverified, ...
+    const n = byId.get(id);
+    if (n.synthetic && (!n.state || e.state === "dangling" || e.state === "not-permitted")) n.state = e.state;
+  }
+  if (S.focus && !nodes.has(S.focus)) S.focus = null;
+  if (S.focus) {
+    const keep = new Set([S.focus]);
+    let frontier = [S.focus];
+    for (let i = 0; i < S.depth; i++) {
+      const next = [];
+      for (const e of edges.values()) {
+        if (S.dir !== "up" && frontier.includes(e.source) && !keep.has(e.target)) { keep.add(e.target); next.push(e.target); }
+        if (S.dir !== "down" && frontier.includes(e.target) && !keep.has(e.source)) { keep.add(e.source); next.push(e.source); }
+      }
+      frontier = next;
+    }
+    for (const id of [...nodes.keys()]) if (!keep.has(id)) nodes.delete(id);
+    for (const [k, e] of [...edges]) if (!keep.has(e.source) || !keep.has(e.target)) edges.delete(k);
+  }
+  const D = { nodes, edges, disp, byId, groups, ownerOf, base };
+  if (S.layout === "flow") D.pos = layout(nodes, edges); else orbitInit(D);
+  return D;
+}
+
+/* layered layout: fixed columns by kind (traffic flows left to right), barycenter ordering within columns */
+function layout(nodes, edges) {
+  const cols = new Map();
+  for (const n of nodes.values()) (cols.get(col(n)) || cols.set(col(n), []).get(col(n))).push(n);
+  const order = [...cols.keys()].sort((a, b) => a - b);
+  const nb = new Map([...nodes.keys()].map(id => [id, []]));
+  for (const e of edges.values()) { nb.get(e.source).push(e.target); nb.get(e.target).push(e.source); }
+  for (const c of order) cols.get(c).sort((a, b) => (a.namespace || "").localeCompare(b.namespace || "") || a.name.localeCompare(b.name));
+  const rel = new Map();
+  const assign = c => cols.get(c).forEach((n, i, arr) => rel.set(n.id, (i + .5) / arr.length));
+  order.forEach(assign);
+  for (let it = 0; it < 6; it++) {
+    for (const c of it % 2 ? [...order].reverse() : order) {
+      const arr = cols.get(c);
+      const key = new Map(arr.map(n => {
+        const ys = nb.get(n.id).filter(m => col(nodes.get(m)) !== c).map(m => rel.get(m));
+        return [n.id, ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : rel.get(n.id)];
+      }));
+      arr.sort((a, b) => key.get(a.id) - key.get(b.id));
+      assign(c);
+    }
+  }
+  // y placement: the tallest column is stacked evenly; every other column is placed
+  // outward from it, each node at the mean height of its already-placed neighbors,
+  // then pushed down just enough to avoid overlap. Short lanes line up with what they connect to.
+  const pos = new Map(), step = H + GY;
+  const anchor = order.reduce((a, c) => cols.get(c).length > cols.get(a).length ? c : a, order[0]);
+  const ai = order.indexOf(anchor);
+  const place = (c, ci) => {
+    const arr = cols.get(c);
+    const want = arr.map((n, i) => {
+      const ys = nb.get(n.id).map(m => pos.get(m)).filter(Boolean).map(p => p.y);
+      return { n, y: ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : i * step };
+    }).sort((a, b) => a.y - b.y);
+    let last = -Infinity;
+    for (const w of want) { const y = Math.max(w.y, last + step); pos.set(w.n.id, { x: ci * (W + GX), y }); last = y; }
+  };
+  if (anchor !== undefined) {
+    cols.get(anchor).forEach((n, i) => pos.set(n.id, { x: ai * (W + GX), y: i * step }));
+    for (let i = ai + 1; i < order.length; i++) place(order[i], i);
+    for (let i = ai - 1; i >= 0; i--) place(order[i], i);
+  }
+  const minY = Math.min(0, ...[...pos.values()].map(p => p.y));
+  for (const p of pos.values()) p.y -= minY;
+  return pos;
+}
+
+/* ---------- render: graph ---------- */
+const trunc = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+function nodeProblems() {
+  const m = new Map();
+  for (const p of (S.check && S.check.problems) || []) {
+    const id = S.D && S.D.disp.get(p.node);
+    if (id) m.set(id, (m.get(id) || 0) + 1);
+  }
+  return m;
+}
+function impactMap() {
+  const m = new Map();
+  if (!S.impact || !S.impact.result) return m;
+  for (const f of S.impact.result.findings) {
+    const id = S.D.disp.get(f.node);
+    if (id && (!m.has(id) || SEV_RANK[f.severity] > SEV_RANK[m.get(id)])) m.set(id, f.severity);
+  }
+  return m;
+}
+function laneOf(D) { // lane index -> { x, cat (dominant), count }
+  const lanes = new Map();
+  for (const n of D.nodes.values()) {
+    const c = col(n), p = D.pos.get(n.id);
+    const l = lanes.get(c) || lanes.set(c, { x: p.x, cats: new Map(), count: 0 }).get(c);
+    l.count++; l.cats.set(cat(n.kind), (l.cats.get(cat(n.kind)) || 0) + 1);
+  }
+  for (const l of lanes.values()) l.cat = [...l.cats].sort((a, b) => b[1] - a[1])[0][0];
+  return lanes;
+}
+const MOTION = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+function edgePath(a, b) {
+  const y1 = a.y + H / 2, y2 = b.y + H / 2;
+  if (a.x < b.x) { const x1 = a.x + W, x2 = b.x, dx = Math.max(30, (x2 - x1) / 2); return { x1, y1, x2, y2, d: `M${x1} ${y1}C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}` }; }
+  if (a.x > b.x) { const x1 = a.x, x2 = b.x + W, dx = Math.max(30, (x1 - x2) / 2); return { x1, y1, x2, y2, d: `M${x1} ${y1}C${x1 - dx} ${y1} ${x2 + dx} ${y2} ${x2} ${y2}` }; }
+  const x1 = a.x + W, x2 = b.x + W, bulge = 40 + Math.abs(y2 - y1) * .15;
+  return { x1: x1 + 46, y1, x2: x2 + 46, y2, d: `M${x1} ${y1}C${x1 + bulge} ${y1} ${x2 + bulge} ${y2} ${x2} ${y2}` };
+}
+function miniBar(n) { // readiness at a glance: workloads get a ratio bar, Pod groups one dot per Pod
+  if (n.podGroup) {
+    const shown = n.members.slice(0, 14);
+    return shown.map((m, i) => `<circle cx="${50 + i * 9}" cy="${H - 8}" r="3" fill="${m.summary && m.summary.ready ? "var(--ok)" : "var(--bad)"}"/>`).join("")
+      + (n.members.length > 14 ? `<text class="kindt" x="${50 + 14 * 9}" y="${H - 5}">+${n.members.length - 14}</text>` : "");
+  }
+  const s = n.summary;
+  if (!s || s.replicas === undefined || !s.replicas) return "";
+  const w = W - 64, r = Math.min(1, s.readyReplicas / s.replicas);
+  const c = r >= 1 ? "var(--ok)" : r === 0 ? "var(--bad)" : "var(--warn)";
+  return `<rect x="48" y="${H - 10}" width="${w}" height="3.5" rx="1.75" fill="var(--hover)"/><rect x="48" y="${H - 10}" width="${Math.max(3, w * r)}" height="3.5" rx="1.75" fill="${c}" style="filter:drop-shadow(0 0 3px ${c})"/>`;
+}
+function renderGraph() {
+  if (S.level === "universe") { if (S.uni) renderUniverse(); else ["#cols", "#edges", "#nodes", "#sparks", "#labels"].forEach(q => $(q).innerHTML = ""); return; }
+  if (S.D && S.D.orbit) return renderOrbit();
+  const D = S.D, nodesEl = $("#nodes"), edgesEl = $("#edges"), labelsEl = $("#labels"), colsEl = $("#cols"), sparkEl = $("#sparks");
+  if (!D) { nodesEl.innerHTML = edgesEl.innerHTML = labelsEl.innerHTML = colsEl.innerHTML = sparkEl.innerHTML = ""; $("#lanes").innerHTML = ""; renderMinimap(); return; }
+  const sel = S.selected && D.nodes.has(S.selected) ? S.selected : null;
+  const near = new Set(sel ? [sel] : []);
+  if (sel) for (const e of D.edges.values()) { if (e.source === sel) near.add(e.target); if (e.target === sel) near.add(e.source); }
+  const q = S.query.trim().toLowerCase();
+  const matches = new Set(q ? [...D.nodes.values()].filter(n => (n.kind + "/" + n.name + " " + (n.namespace || "")).toLowerCase().includes(q)).map(n => n.id) : []);
+  const imp = impactMap(), probs = nodeProblems();
+  const impOn = S.impact && S.impact.result;
+  const targetId = S.impact && D.disp.get(S.impact.target);
+  const inImp = id => imp.has(id) || id === targetId;
+  const dimNode = id => impOn ? !inImp(id) : (sel && !near.has(id)) || (q && !matches.has(id));
+
+  // lane bands: a tinted column per lane makes the left-to-right structure readable at any zoom
+  let minY = Infinity, maxY = -Infinity;
+  for (const p of D.pos.values()) { minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y + H); }
+  D.lanes = laneOf(D);
+  let ch = "";
+  for (const l of D.lanes.values())
+    ch += `<rect class="lane" x="${l.x - 14}" y="${minY - TOP}" width="${W + 28}" height="${maxY - minY + TOP + 18}" rx="18" style="fill:var(--${l.cat});stroke:var(--${l.cat})"/>`;
+
+  let eh = "", lh = "", sh = "", sparks = 0;
+  for (const e of D.edges.values()) {
+    const g = edgePath(D.pos.get(e.source), D.pos.get(e.target));
+    const hl = sel && (e.source === sel || e.target === sel);
+    const bad = e.state === "dangling" || e.state === "not-permitted";
+    const impEdge = impOn && inImp(e.source) && inImp(e.target);
+    const dim = impOn ? !impEdge : (sel && !hl) || (q && !(matches.has(e.source) && matches.has(e.target)));
+    const color = `var(--${cat(D.nodes.get(e.source).kind)})`;
+    const flow = FLOW.has(e.relation);
+    const cls = ["edge", "s-" + e.state, flow && "flow", hl && "hl", impEdge && "imp", dim && "dim"].filter(Boolean).join(" ");
+    eh += `<path class="${cls}" data-s="${esc(e.source)}" data-t="${esc(e.target)}" style="stroke:${color};color:${color}" d="${g.d}" marker-end="url(#${bad || impEdge ? "arrow-bad" : hl ? "arrow-hl" : "arrow"})"><title>${esc(e.relation)} · ${esc(t(e.state))}</title></path>`;
+    // light pulses travelling along request paths (and along the blast radius during impact)
+    if (MOTION && !dim && !bad && (flow || impEdge) && sparks < 180) {
+      sparks++;
+      const dur = (impEdge ? 1.1 : 2.6) + (sparks % 5) * .17;
+      sh += `<circle class="spark${impEdge ? " hot" : ""}" r="${impEdge ? 3.4 : 2.6}" style="fill:${impEdge ? "var(--outage)" : color};color:${impEdge ? "var(--outage)" : color}"><animateMotion dur="${dur}s" begin="-${(sparks * .37) % dur}s" repeatCount="indefinite" path="${g.d}"/></circle>`;
+    }
+    if (hl) lh += `<text class="elabel" x="${(g.x1 + g.x2) / 2}" y="${(g.y1 + g.y2) / 2 - 6}" text-anchor="middle">${esc(e.relation)}</text>`;
+  }
+  let nh = "";
+  for (const n of D.nodes.values()) {
+    const p = D.pos.get(n.id), sev = imp.get(n.id), c = cat(n.kind);
+    const cls = ["node", "st-" + n.status, n.synthetic && "syn", n.id === sel && "sel", matches.has(n.id) && "match", sev && "sev-" + sev, n.id === targetId && "target", probs.has(n.id) && "prob", dimNode(n.id) && "dim"].filter(Boolean).join(" ");
+    const kindLine = (n.podGroup ? `Pods ×${n.members.length}` : n.kind) + (n.reason ? " · " + n.reason : n.synthetic ? " · " + t(n.state || "unknown") : "");
+    const color = STATUS_COLOR[n.status];
+    const pc = probs.get(n.id);
+    nh += `<g class="${cls}" data-id="${esc(n.id)}" transform="translate(${p.x},${p.y})" style="--c:var(--${c})">
+<rect class="card" width="${W}" height="${H}" rx="12" fill="url(#g-${c})" style="stroke:var(--${c});stroke-opacity:.38"/>
+<circle class="badge" cx="25" cy="${H / 2}" r="15" style="fill:var(--${c});fill-opacity:.16;stroke:var(--${c});stroke-opacity:.55"/>
+<text class="abbr" x="25" y="${H / 2 + 3.2}" text-anchor="middle" style="fill:var(--${c})">${esc(abbr(n.kind))}</text>
+<text class="kindt" x="48" y="21">${esc(trunc(kindLine, 30))}</text>
+<text class="name" x="48" y="39">${esc(trunc(n.name, 22))}</text>
+<text class="bigname" x="${W / 2}" y="${H / 2 + 9}" text-anchor="middle">${esc(trunc(n.name, 13))}</text>
+${miniBar(n)}
+${color ? `<g style="color:${color}"><circle class="pulse" cx="${W - 15}" cy="16" r="4.5" fill="currentColor"/><circle class="ring" cx="${W - 15}" cy="16" r="4.5" fill="currentColor"/></g>` : ""}
+${pc ? `<g transform="translate(${W - 6},-6)"><circle r="9" fill="var(--bad)" style="filter:drop-shadow(0 0 6px var(--bad))"/><text y="4" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">!</text></g>` : ""}
+${sev ? `<text class="sev" x="${W - 12}" y="${H - 14}" text-anchor="end" fill="var(--${sev === "action-required" ? "action" : sev})">${esc(sevLabel(sev))}</text>` : ""}</g>`;
+  }
+  colsEl.innerHTML = ch; edgesEl.innerHTML = eh; sparkEl.innerHTML = sh; labelsEl.innerHTML = lh; nodesEl.innerHTML = nh;
+  $("#lanes").innerHTML = [...D.lanes].sort((a, b) => a[1].x - b[1].x).map(([c, l]) =>
+    `<div class="lanechip" data-lane="${c}"><span class="dot" style="background:var(--${l.cat});box-shadow:0 0 8px var(--${l.cat})"></span><span class="lbl full">${esc(t("col" + c))}</span><span class="lbl short">${esc(t("cs" + c))}</span><b>${l.count}</b></div>`).join("");
+  $("#qcount").textContent = q ? String(matches.size) : "";
+  renderMinimap();
+  applyView();
+}
+
+/* ---------- hover card: readable at any zoom ---------- */
+function showTip(id, ev) {
+  const D = S.D, n = D && D.nodes.get(id), tip = $("#tip");
+  if (!n) { tip.hidden = true; return; }
+  let out = 0, inn = 0;
+  for (const e of D.edges.values()) { if (e.source === id) out++; if (e.target === id) inn++; }
+  const probs = ((S.check && S.check.problems) || []).filter(p => D.disp.get(p.node) === id);
+  const color = STATUS_COLOR[n.status];
+  tip.innerHTML = `<div class="kindline"><span class="dot" style="background:var(--${cat(n.kind)})"></span>${esc(n.podGroup ? "Pods ×" + n.members.length : n.kind)}${n.namespace ? " · " + esc(n.namespace) : ""}</div>
+<div class="tipname">${esc(n.name)}</div>
+<div class="row">${color ? `<span class="status"><span class="dot" style="background:${color}"></span>${esc(statusLabel(n.status))}${n.reason ? " · " + esc(n.reason) : ""}</span>` : ""}${n.synthetic ? `<span class="tag weak">${esc(t(n.state || "unknown"))}</span>` : ""}</div>
+<div class="tipstats"><span>→ ${out} ${esc(t("outgoing"))}</span><span>← ${inn} ${esc(t("incoming"))}</span></div>
+${probs.map(p => `<div class="tipprob"><span class="code">${esc(p.code.toUpperCase())}</span> ${esc(p.message)}</div>`).join("")}`;
+  tip.hidden = false;
+  moveTip(ev);
+}
+function moveTip(ev) {
+  const tip = $("#tip"), r = $("#canvas").getBoundingClientRect();
+  let x = ev.clientX - r.left + 16, y = ev.clientY - r.top + 16;
+  if (x + tip.offsetWidth > r.width - 8) x = ev.clientX - r.left - tip.offsetWidth - 16;
+  if (y + tip.offsetHeight > r.height - 8) y = ev.clientY - r.top - tip.offsetHeight - 16;
+  tip.style.transform = `translate(${x}px,${y}px)`;
+}
+function hoverNeighborhood(id) { // transient highlight without re-rendering
+  const svg = $("#svg");
+  svg.querySelectorAll(".nb").forEach(el => el.classList.remove("nb"));
+  if (!id) { svg.classList.remove("hov"); return; }
+  svg.classList.add("hov");
+  const ids = new Set([id]);
+  svg.querySelectorAll(".edge").forEach(el => {
+    if (el.dataset.s === id || el.dataset.t === id) { el.classList.add("nb"); ids.add(el.dataset.s); ids.add(el.dataset.t); }
+  });
+  svg.querySelectorAll(".node").forEach(el => { if (ids.has(el.dataset.id)) el.classList.add("nb"); });
+}
+
+/* ---------- geometry shared by both views ---------- */
+function box(id) {
+  const p = S.D.pos.get(id);
+  if (S.D.orbit) { const r = p.r + 10; return { x0: p.x - Math.max(r, 70), y0: p.y - r, x1: p.x + Math.max(r, 70), y1: p.y + r + 36, cx: p.x, cy: p.y }; }
+  return { x0: p.x, y0: p.y, x1: p.x + W, y1: p.y + H, cx: p.x + W / 2, cy: p.y + H / 2 };
+}
+/* ---------- minimap ---------- */
+const MM = { w: 196, h: 124 };
+function mmBounds() {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const id of S.D.pos.keys()) { const b = box(id); x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1); }
+  const s = Math.min((MM.w - 12) / (x1 - x0 || 1), (MM.h - 12) / (y1 - y0 || 1));
+  return { x0, y0, s, ox: (MM.w - (x1 - x0) * s) / 2, oy: (MM.h - (y1 - y0) * s) / 2 };
+}
+function renderMinimap() {
+  const el = $("#minimap");
+  if (!S.D || !S.D.pos.size) { el.hidden = true; return; }
+  el.hidden = false;
+  const b = S.D.mm = mmBounds(), imp = impactMap(), probs = nodeProblems();
+  let h = "";
+  for (const id of S.D.pos.keys()) {
+    const n = S.D.nodes.get(id), sev = imp.get(id), bx = box(id);
+    const fill = sev ? `var(--${sev === "action-required" ? "action" : sev})` : probs.has(id) ? "var(--bad)" : `var(--${cat(n.kind)})`;
+    h += S.D.orbit
+      ? `<circle cx="${b.ox + (bx.cx - b.x0) * b.s}" cy="${b.oy + (bx.cy - b.y0) * b.s}" r="${Math.max(1.5, S.D.pos.get(id).r * b.s)}" fill="${fill}" opacity="${id === S.selected || sev || probs.has(id) ? 1 : .75}"/>`
+      : `<rect x="${b.ox + (bx.x0 - b.x0) * b.s}" y="${b.oy + (bx.y0 - b.y0) * b.s}" width="${Math.max(2, W * b.s)}" height="${Math.max(1.5, H * b.s)}" rx="1" fill="${fill}" opacity="${id === S.selected || sev || probs.has(id) ? 1 : .7}"/>`;
+  }
+  $("#mmnodes").innerHTML = h;
+  mmViewport();
+}
+function mmViewport() {
+  const D = S.D; if (!D || !D.mm) return;
+  const b = D.mm, r = $("#svg").getBoundingClientRect(), v = S.view;
+  const gx = -v.x / v.k, gy = -v.y / v.k, gw = r.width / v.k, gh = r.height / v.k;
+  const vp = $("#mmview");
+  vp.setAttribute("x", b.ox + (gx - b.x0) * b.s); vp.setAttribute("y", b.oy + (gy - b.y0) * b.s);
+  vp.setAttribute("width", Math.max(4, gw * b.s)); vp.setAttribute("height", Math.max(4, gh * b.s));
+}
+(() => {
+  const mm = $("#minimap svg"); let down = false;
+  const go = e => {
+    const D = S.D; if (!D || !D.mm) return;
+    const rr = mm.getBoundingClientRect(), b = D.mm, r = $("#svg").getBoundingClientRect();
+    const gx = (e.clientX - rr.left - b.ox) / b.s + b.x0, gy = (e.clientY - rr.top - b.oy) / b.s + b.y0;
+    S.userView = true;
+    if (S.view.k < .55) S.view.k = .9; // jumping from the overview lands at a readable zoom
+    S.view.x = r.width / 2 - gx * S.view.k; S.view.y = r.height / 2 - gy * S.view.k; applyView();
+  };
+  mm.addEventListener("pointerdown", e => { down = true; mm.setPointerCapture(e.pointerId); go(e); });
+  mm.addEventListener("pointermove", e => down && go(e));
+  mm.addEventListener("pointerup", () => { down = false; });
+})();
+
+/* ---------- network view: each application is a solar system in a starfield ---------- */
+const ICON = { GatewayClass: "globe", IngressClass: "globe", Gateway: "globe", Ingress: "globe", HTTPRoute: "route", Service: "svc",
+  EndpointSlice: "dots", Deployment: "stack", StatefulSet: "stack", DaemonSet: "stack", ReplicaSet: "stack", CronJob: "clock",
+  Job: "clock", HorizontalPodAutoscaler: "scale", PodDisruptionBudget: "shield", Pod: "cube", ConfigMap: "doc", Secret: "key",
+  ServiceAccount: "user", PersistentVolumeClaim: "disk", PersistentVolume: "disk", StorageClass: "disk", Node: "server" };
+const ICONS = {
+  globe: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>',
+  route: '<path d="M4 8h12l-3-3M20 16H8l3 3"/>',
+  svc: '<circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="18.5" cy="16" r="1.6"/><circle cx="5.5" cy="16" r="1.6"/><path d="M12 9.4V6.1M14.3 13.3l2.8 1.6M9.7 13.3l-2.8 1.6"/>',
+  dots: '<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>',
+  stack: '<path d="M4 8l8-4 8 4-8 4z"/><path d="M4 12l8 4 8-4M4 16l8 4 8-4"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
+  scale: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',
+  shield: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>',
+  cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+  doc: '<path d="M7 3h7l4 4v14H7z"/><path d="M10 11h5M10 15h5"/>',
+  key: '<circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M14.5 12v2"/>',
+  user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-4 4-5.5 7-5.5s5.5 1.5 7 5.5"/>',
+  disk: '<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>',
+  server: '<rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/>',
+  star: '<path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/>',
+};
+// abbreviations as on the Kubernetes community resource icons
+const SHORT = { Deployment: "deploy", StatefulSet: "sts", DaemonSet: "ds", ReplicaSet: "rs", Pod: "pod", Service: "svc", Ingress: "ing",
+  IngressClass: "ingclass", Gateway: "gw", GatewayClass: "gwclass", HTTPRoute: "route", ConfigMap: "cm", Secret: "secret",
+  ServiceAccount: "sa", PersistentVolumeClaim: "pvc", PersistentVolume: "pv", StorageClass: "sc", Node: "node",
+  HorizontalPodAutoscaler: "hpa", PodDisruptionBudget: "pdb", Job: "job", CronJob: "cronjob", EndpointSlice: "ep" };
+const shortKind = n => n.podGroup ? "pods" : SHORT[n.kind] || n.kind.slice(0, 7).toLowerCase();
+$("#svg defs").insertAdjacentHTML("beforeend",
+  Object.entries(ICONS).map(([k, p]) => `<symbol id="i-${k}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${p}</symbol>`).join("")
+  + [...CATS, "other"].map(c => `<linearGradient id="o-${c}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--${c});stop-opacity:1"/><stop offset="1" style="stop-color:var(--${c});stop-opacity:.72"/></linearGradient>
+<radialGradient id="h-${c}"><stop offset=".35" style="stop-color:var(--${c});stop-opacity:.5"/><stop offset="1" style="stop-color:var(--${c});stop-opacity:0"/></radialGradient>`).join("")
+  + `<radialGradient id="neb"><stop offset="0" style="stop-color:#5aa2ff;stop-opacity:.16"/><stop offset=".6" style="stop-color:#9887ef;stop-opacity:.07"/><stop offset="1" style="stop-color:#9887ef;stop-opacity:0"/></radialGradient>
+<radialGradient id="nebhot"><stop offset="0" style="stop-color:#dc3c3d;stop-opacity:.3"/><stop offset=".6" style="stop-color:#dc3c3d;stop-opacity:.1"/><stop offset="1" style="stop-color:#dc3c3d;stop-opacity:0"/></radialGradient>`);
+
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+const hept = r => { let d = ""; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 7; d += (i ? "L" : "M") + (Math.cos(a) * r).toFixed(2) + " " + (Math.sin(a) * r).toFixed(2); } return d + "Z"; };
+const JOIN = new Set(["OWNS", "SELECTS", "TARGETS", "HAS_ENDPOINTS", "MOUNTS", "CLAIMS", "SCALES", "PROTECTS", "REFERENCES", "ROUTES_TO", "USES_TLS", "BOUND_TO"]);
+const SHARED = new Set(["Node", "StorageClass", "IngressClass", "GatewayClass", "ServiceAccount", "PersistentVolume"]);
+function appsOf(nodes, edges) { // application = connected component over app-forming relations, shared things excluded
+  const parent = new Map([...nodes.keys()].map(id => [id, id]));
+  const find = x => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+  const refs = new Map(), routes = new Map();
+  for (const e of edges.values()) {
+    if (e.relation === "REFERENCES" || e.relation === "USES_TLS") refs.set(e.target, (refs.get(e.target) || 0) + 1);
+    if (e.relation === "ROUTES_TO") routes.set(e.source, (routes.get(e.source) || 0) + 1);
+  }
+  for (const e of edges.values()) {
+    const a = nodes.get(e.source), b = nodes.get(e.target);
+    if (!JOIN.has(e.relation) || SHARED.has(a.kind) || SHARED.has(b.kind)) continue;
+    if ((e.relation === "REFERENCES" || e.relation === "USES_TLS") && refs.get(e.target) > 1) continue;
+    if (e.relation === "ROUTES_TO" && routes.get(e.source) > 1) continue;
+    parent.set(find(e.source), find(e.target));
+  }
+  const apps = new Map();
+  for (const n of nodes.values()) { const g = find(n.id); (apps.get(g) || apps.set(g, { members: [] }).get(g)).members.push(n); }
+  const rank = k => ["Deployment", "StatefulSet", "DaemonSet", "CronJob", "Job", "Gateway", "Ingress", "HTTPRoute", "Service"].indexOf(k);
+  const out = new Map();
+  for (const a of apps.values()) {
+    const lead = a.members.filter(m => rank(m.kind) >= 0).sort((x, y) => rank(x.kind) - rank(y.kind) || x.name.localeCompare(y.name))[0] || a.members[0];
+    a.lead = lead; a.name = lead.name; a.id = lead.id; out.set(a.id, a);
+  }
+  return out;
+}
+const ROLE = { Ingress: 0, HTTPRoute: 0, Gateway: 0, Service: 1, HorizontalPodAutoscaler: 2, PodDisruptionBudget: 2, ReplicaSet: 3, Job: 3,
+  StatefulSet: 3, DaemonSet: 3, Deployment: 3, Pod: 4, EndpointSlice: 5, ConfigMap: 6, Secret: 6, ServiceAccount: 6, PersistentVolumeClaim: 7, PersistentVolume: 7 };
+const role = n => n.podGroup ? 4 : ROLE[n.kind] ?? 3.5;
+const nodeR = (n, lead) => lead ? 38 : n.podGroup || role(n) <= 3 ? 29 : 24;
+const ARC = 118; // minimum arc between neighbours on an orbit: icon plus name pill
+// solar system: the lead workload is the sun; every other member is a planet evenly spaced around it,
+// ordered by role (entry → Service → controllers → Pods → config) so related planets sit side by side.
+// Up to 8 planets share one orbit; larger systems put Pods and config on a second orbit.
+function solar(app) {
+  const planets = app.members.filter(m => m.id !== app.lead.id).sort((a, b) => role(a) - role(b) || a.name.localeCompare(b.name));
+  const inner = planets.length <= 8 ? planets : planets.filter(m => role(m) <= 3);
+  const outer = planets.length <= 8 ? [] : planets.filter(m => role(m) > 3);
+  const loc = new Map([[app.lead.id, { x: 0, y: 0 }]]);
+  const place = (list, R, start) => list.forEach((m, i) => { const a = start + i * 2 * Math.PI / list.length; loc.set(m.id, { x: Math.cos(a) * R, y: Math.sin(a) * R }); });
+  const R1 = inner.length ? Math.max(inner.length === 1 ? 128 : 136, inner.length * ARC / (2 * Math.PI)) : 0;
+  const R2 = outer.length ? Math.max(R1 + 118, outer.length * ARC / (2 * Math.PI)) : 0;
+  place(inner, R1, Math.PI); // entry side on the left
+  place(outer, R2, Math.PI + Math.PI / Math.max(1, outer.length));
+  app.loc = loc; app.rings = [R1, R2].filter(Boolean);
+  app.R = (R2 || R1 || 0) + 70;
+}
+function orbitInit(D) {
+  const keep = S.orbitPos || new Map();
+  const apps = appsOf(D.nodes, D.edges);
+  const clusters = [...apps.values()].filter(a => a.members.length > 1).sort((a, b) => b.members.length - a.members.length || a.name.localeCompare(b.name));
+  const singles = [...apps.values()].filter(a => a.members.length === 1);
+  for (const a of clusters) solar(a);
+  // pack the systems: golden-angle spiral by area, then relax overlaps; linked systems drift together
+  let area = 0;
+  clusters.forEach((a, i) => {
+    const d = i ? Math.sqrt((area + Math.PI * (a.R + 40) ** 2 / 2) / Math.PI) * 1.05 : 0;
+    a.cx = Math.cos(i * 2.39996) * d; a.cy = Math.sin(i * 2.39996) * d; area += Math.PI * (a.R + 40) ** 2;
+  });
+  const of = new Map(); for (const a of apps.values()) for (const m of a.members) of.set(m.id, a);
+  const links = new Map();
+  for (const e of D.edges.values()) { const a = of.get(e.source), b = of.get(e.target); if (a !== b && a.members.length > 1 && b.members.length > 1) { const k = a.id < b.id ? a.id + "|" + b.id : b.id + "|" + a.id; links.set(k, { a, b, n: (links.get(k)?.n || 0) + 1 }); } }
+  for (let it = 0; it < 260; it++) {
+    for (let i = 0; i < clusters.length; i++) for (let j = i + 1; j < clusters.length; j++) {
+      const p = clusters[i], q = clusters[j]; let dx = q.cx - p.cx, dy = q.cy - p.cy; const d = Math.hypot(dx, dy) || 1, min = p.R + q.R + 46;
+      if (d < min) { const o = (min - d) / 2; dx /= d; dy /= d; p.cx -= dx * o; p.cy -= dy * o; q.cx += dx * o; q.cy += dy * o; }
+    }
+    for (const l of links.values()) { const dx = l.b.cx - l.a.cx, dy = l.b.cy - l.a.cy; l.a.cx += dx * .004; l.a.cy += dy * .004; l.b.cx -= dx * .004; l.b.cy -= dy * .004; }
+    for (const p of clusters) { p.cx *= .996; p.cy *= .996; }
+  }
+  for (const a of clusters) { const k = keep.get(a.id); if (k) { a.cx = k.cx; a.cy = k.cy; } }
+  // shared resources (Nodes, classes, shared config) orbit the whole galaxy as lone stars
+  let maxR = 0; for (const a of clusters) maxR = Math.max(maxR, Math.hypot(a.cx, a.cy) + a.R);
+  singles.sort((a, b) => (COL[a.lead.kind] ?? 3.5) - (COL[b.lead.kind] ?? 3.5) || a.name.localeCompare(b.name));
+  const ring = maxR + 120, stepA = 2 * Math.PI / Math.max(1, singles.length);
+  singles.forEach((a, i) => { const k = keep.get(a.id), ang = -Math.PI / 2 + i * stepA; a.cx = k ? k.cx : Math.cos(ang) * ring; a.cy = k ? k.cy : Math.sin(ang) * ring; a.loc = new Map([[a.lead.id, { x: 0, y: 0 }]]); a.rings = []; a.R = 60; });
+  D.pos = new Map();
+  for (const a of apps.values()) for (const m of a.members) {
+    const l = a.loc.get(m.id) || { x: 0, y: 0 };
+    D.pos.set(m.id, { x: a.cx + l.x, y: a.cy + l.y, r: a.members.length > 1 ? nodeR(m, m.id === a.lead.id) : SHARED.has(m.kind) ? 24 : 20, app: a, lx: l.x, ly: l.y });
+  }
+  D.orbit = true; D.apps = apps; D.clusters = clusters; D.singles = singles;
+}
+function moveApp(a, cx, cy) {
+  a.cx = cx; a.cy = cy;
+  for (const m of a.members) { const p = S.D.pos.get(m.id); p.x = cx + p.lx; p.y = cy + p.ly; }
+  (S.orbitPos || (S.orbitPos = new Map())).set(a.id, { cx, cy });
+}
+function dragNode(drag, gx, gy) { // dragging any member moves its whole system
+  const a = drag.node.app;
+  if (!drag.off) drag.off = { x: a.cx - gx, y: a.cy - gy };
+  moveApp(a, gx + drag.off.x, gy + drag.off.y);
+  orbitPaint(); renderMinimap();
+}
+function reheat() {}
+
+function lineGeom(s, t, bend) { // trimmed to the node rims; quadratic so particles can ride it
+  const dx = t.x - s.x, dy = t.y - s.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+  const x0 = s.x + ux * (s.r + 5), y0 = s.y + uy * (s.r + 5), x1 = t.x - ux * (t.r + 8), y1 = t.y - uy * (t.r + 8);
+  const b = bend * Math.min(60, len * .18), cx = (x0 + x1) / 2 - uy * b, cy = (y0 + y1) / 2 + ux * b;
+  return { x0, y0, cx, cy, x1, y1, d: `M${x0.toFixed(1)} ${y0.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}` };
+}
+const qPoint = (g, t) => { const u = 1 - t; return [u * u * g.x0 + 2 * u * t * g.cx + t * t * g.x1, u * u * g.y0 + 2 * u * t * g.cy + t * t * g.y1]; };
+
+function renderOrbit() {
+  const D = S.D, R = D.render = { edges: [], sparks: [] };
+  const sel = S.selected && D.nodes.has(S.selected) ? S.selected : null;
+  const near = new Set(sel ? [sel] : []);
+  if (sel) for (const e of D.edges.values()) { if (e.source === sel) near.add(e.target); if (e.target === sel) near.add(e.source); }
+  const q = S.query.trim().toLowerCase();
+  const matches = new Set(q ? [...D.nodes.values()].filter(n => (n.kind + "/" + n.name + " " + (n.namespace || "")).toLowerCase().includes(q)).map(n => n.id) : []);
+  const imp = impactMap(), probs = nodeProblems();
+  const impOn = S.impact && S.impact.result, targetId = S.impact && D.disp.get(S.impact.target);
+  const inImp = id => imp.has(id) || id === targetId;
+  const dimNode = id => impOn ? !inImp(id) : (sel && !near.has(id)) || (q && !matches.has(id));
+
+  // systems: nebula, orbits, name
+  let bg = "";
+  D.clusters.forEach((a, i) => {
+    const hot = a.members.some(m => m.status === "Degraded" || probs.has(m.id));
+    const ok = a.members.filter(m => m.status === "Healthy").length, rated = a.members.filter(m => STATUS_COLOR[m.status]).length;
+    a.hot = hot;
+    bg += `<g class="sys${hot ? " hot" : ""}" data-app="${esc(a.id)}" style="--d:${(i * .06).toFixed(2)}s">
+<circle class="neb" r="${a.R}" fill="url(#${hot ? "nebhot" : "neb"})"/>
+${a.rings.map(r => `<circle class="orbit" r="${r}"/>`).join("")}
+<text class="glabel" text-anchor="middle" y="${-a.R + 4}">${esc(a.name)}<tspan class="gcount"> · ${a.members.length}${rated ? ` · ${hot ? "⚠" : "✓"} ${ok}/${rated}` : ""}</tspan></text></g>`;
+  });
+  // edges: constellation lines inside a system, one bundle per pair of systems, the rest only on demand
+  const bundles = new Map();
+  let eh = "";
+  for (const e of D.edges.values()) {
+    const s = D.pos.get(e.source), tt = D.pos.get(e.target);
+    const hl = sel && (e.source === sel || e.target === sel), bad = e.state === "dangling" || e.state === "not-permitted";
+    const impEdge = impOn && inImp(e.source) && inImp(e.target);
+    const dim = impOn ? !impEdge : (sel && !hl) || (q && !(matches.has(e.source) && matches.has(e.target)));
+    const color = `var(--${cat(D.nodes.get(e.source).kind)})`, flow = FLOW.has(e.relation);
+    const inside = s.app === tt.app;
+    const ghost = !inside; // between systems or to shared stars: drawn when it matters
+    if (!inside && s.app.members.length > 1 && tt.app.members.length > 1) {
+      const k = s.app.id < tt.app.id ? s.app.id + "|" + tt.app.id : tt.app.id + "|" + s.app.id;
+      const b = bundles.get(k) || bundles.set(k, { a: s.app, b: tt.app, n: 0, flow: false }).get(k); b.n++; b.flow ||= flow;
+    }
+    eh += `<path class="${["edge", "cedge", "s-" + e.state, ghost && "ghost", flow && "flow", hl && "hl", impEdge && "imp", dim && "dim"].filter(Boolean).join(" ")}" data-s="${esc(e.source)}" data-t="${esc(e.target)}" style="stroke:${color};color:${color}" marker-end="url(#${bad || impEdge ? "arrow-bad" : hl ? "arrow-hl" : "arrow"})"><title>${esc(e.relation)} · ${esc(t(e.state))}</title></path>`;
+    R.edges.push({ s, t: tt, bend: inside ? .12 : .22, spark: MOTION && !dim && !bad && ((flow && inside) || impEdge), hot: impEdge, color: impEdge ? "var(--outage)" : color });
+  }
+  let bh = "";
+  R.bundles = [...bundles.values()];
+  for (const b of R.bundles) bh += `<path class="bundle${b.flow ? " flow" : ""}${impOn || sel || q ? " dim" : ""}" style="stroke-width:${(1.4 + Math.log2(b.n + 1) * 1.6).toFixed(1)}"><title>${b.n} relations · ${esc(b.a.name)} ↔ ${esc(b.b.name)}</title></path>`;
+  // resources: Kubernetes-style heptagon badges
+  let nh = "";
+  for (const n of D.nodes.values()) {
+    const p = D.pos.get(n.id), c = cat(n.kind), r = p.r, sev = imp.get(n.id), pc = probs.get(n.id);
+    const s = n.summary || {}, ratio = n.podGroup ? n.ready / n.members.length : s.replicas ? s.readyReplicas / s.replicas : null;
+    const C = 2 * Math.PI * (r + 6);
+    const ringC = ratio === null ? null : ratio >= 1 ? "var(--ok)" : ratio === 0 ? "var(--bad)" : "var(--warn)";
+    const lead = p.app.members.length > 1 && p.app.lead.id === n.id;
+    const prio = n.id === sel || pc || sev ? 0 : lead ? 1 : role(n) <= 1 ? 2 : role(n) <= 3 ? 3 : 4;
+    const cls = ["node", "orb", "st-" + n.status, lead && "lead", n.synthetic && "syn", n.id === sel && "sel", matches.has(n.id) && "match", sev && "sev-" + sev, n.id === targetId && "target", pc && "prob", dimNode(n.id) && "dim"].filter(Boolean).join(" ");
+    const sevC = sev && `var(--${sev === "action-required" ? "action" : sev})`;
+    const name = trunc(n.name, lead ? 26 : 20), pw = Math.round(name.length * (lead ? 7.2 : 6.5) + 22);
+    const d = ((D.clusters.indexOf(p.app) + 1) * .06 + (lead ? 0 : .18)).toFixed(2);
+    nh += `<g class="${cls}" data-id="${esc(n.id)}" data-prio="${prio}" data-pw="${pw}" style="--c:var(--${c})"><g class="pop" style="--d:${d}s">
+<circle class="halo" r="${(r * 2.1).toFixed(1)}" fill="url(#h-${c})"/>
+${sevC || n.status === "Degraded" || pc ? `<circle class="alarm" r="${r + 7}" style="stroke:${sevC || "var(--bad)"}"/>` : ""}
+${ringC ? `<circle class="track" r="${r + 6}"/><circle class="ready" r="${r + 6}" transform="rotate(-90)" style="stroke:${ringC};color:${ringC};stroke-dasharray:${(Math.max(.01, ratio) * C).toFixed(1)} ${C.toFixed(1)}"/>` : ""}
+<path class="hept" d="${hept(r)}" fill="url(#o-${c})" style="stroke:var(--${c})"/>
+<path class="hept-in" d="${hept(r - 3.5)}"/>
+<use href="#i-${ICON[n.kind] || "star"}" x="${(-r * .48).toFixed(1)}" y="${(-r * .62).toFixed(1)}" width="${(r * .96).toFixed(1)}" height="${(r * .96).toFixed(1)}" class="ico"/>
+<text class="kabbr" y="${(r * .62).toFixed(1)}" text-anchor="middle" style="font-size:${(r * .3).toFixed(1)}px">${esc(shortKind(n))}</text>
+${n.podGroup ? `<g class="cnt" transform="translate(${(r * .8).toFixed(1)},${(-r * .72).toFixed(1)})"><circle r="9"/><text y="3.6" text-anchor="middle">${n.members.length}</text></g>` : ""}
+${pc ? `<g transform="translate(${(-r * .82).toFixed(1)},${(-r * .72).toFixed(1)})"><circle r="8.5" fill="var(--bad)" style="filter:drop-shadow(0 0 6px var(--bad))"/><text y="4" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">!</text></g>` : ""}
+<g class="pill" transform="translate(0,${(r + 19).toFixed(1)})"><rect x="${-pw / 2}" y="-11" width="${pw}" height="22" rx="11"/><text y="4" text-anchor="middle">${esc(name)}</text></g>
+${sev ? `<text class="osev" y="${(r + 44).toFixed(1)}" text-anchor="middle" style="fill:${sevC}">${esc(sevLabel(sev))}</text>` : ""}</g></g>`;
+  }
+  $("#cols").innerHTML = bg; $("#edges").innerHTML = bh + eh; $("#nodes").innerHTML = nh; $("#labels").innerHTML = ""; $("#lanes").innerHTML = "";
+  let sh = "";
+  R.edges.forEach((e, i) => { if (e.spark && R.sparks.length < 240) { R.sparks.push({ e, t: (hash(String(i)) % 1000) / 1000, sp: e.hot ? .85 : .28 + (i % 5) * .05 }); sh += `<circle class="spark${e.hot ? " hot" : ""}" r="${e.hot ? 3.4 : 2.6}" style="fill:${e.color};color:${e.color}"/>`; } });
+  R.bundles.forEach((b, i) => { if (MOTION && b.flow && !(impOn || sel || q)) { R.sparks.push({ e: b, t: (i * .37) % 1, sp: .16 }); sh += `<circle class="spark" r="3.2" style="fill:#9fc6ff;color:#9fc6ff"/>`; } });
+  $("#sparks").innerHTML = sh;
+  R.bundleEls = [...$("#edges").querySelectorAll(".bundle")]; R.edgeEls = [...$("#edges").querySelectorAll(".cedge")];
+  R.sparkEls = [...$("#sparks").children];
+  R.nodeEls = new Map([...$("#nodes").children].map(el => [el.dataset.id, el]));
+  R.sysEls = [...$("#cols").children].map(el => ({ el, app: D.apps.get(el.dataset.app) }));
+  $("#qcount").textContent = q ? String(matches.size) : "";
+  orbitPaint();
+  renderMinimap();
+  applyView();
+  startLoop();
+}
+function orbitPaint() {
+  const D = S.D, R = D && D.render; if (!R) return;
+  for (const [id, el] of R.nodeEls) { const p = D.pos.get(id); el.setAttribute("transform", `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`); }
+  for (const s of R.sysEls) s.el.setAttribute("transform", `translate(${s.app.cx.toFixed(1)},${s.app.cy.toFixed(1)})`);
+  R.edges.forEach((e, i) => { e.g = lineGeom(e.s, e.t, e.bend); R.edgeEls[i].setAttribute("d", e.g.d); });
+  R.bundles.forEach((b, i) => { // from rim to rim of the two systems
+    const dx = b.b.cx - b.a.cx, dy = b.b.cy - b.a.cy, len = Math.hypot(dx, dy) || 1;
+    b.g = lineGeom({ x: b.a.cx, y: b.a.cy, r: b.a.R - 30 }, { x: b.b.cx, y: b.b.cy, r: b.b.R - 34 }, .25);
+    R.bundleEls[i].setAttribute("d", b.g.d);
+  });
+  cullLabels();
+}
+// greedy label placement: higher priority labels win, overlapping lower ones hide (no label occlusion)
+let cullTimer = 0;
+function cullLabels() {
+  const D = S.D; if (!D || !D.render) return;
+  const k = S.view.k, kept = [], els = [...D.render.nodeEls.values()];
+  els.sort((a, b) => a.dataset.prio - b.dataset.prio);
+  for (const el of els) {
+    const p = D.pos.get(el.dataset.id), w = el.dataset.pw * k, h = 22 * k;
+    const x = p.x * k - w / 2, y = (p.y + p.r + 8) * k;
+    const box = [x - 3, y - 2, x + w + 3, y + h + 2];
+    const clash = kept.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
+    el.classList.toggle("lh", clash || (k < .45 && el.dataset.prio > 1) || (k < .26 && el.dataset.prio > 0)); // leads named first, the rest as you zoom in
+    if (!clash) kept.push(box);
+  }
+}
+
+/* starfield: twinkling stars with a little parallax, an occasional shooting star */
+const STARS = Array.from({ length: 380 }, (_, i) => { const h = hash("star" + i); return { x: (h % 10007) / 10007, y: ((h >>> 14) % 9973) / 9973, z: .2 + ((h >>> 5) % 100) / 125, r: .35 + ((h >>> 9) % 100) / 85, ph: (h % 628) / 100, sp: .6 + ((h >>> 3) % 100) / 60, tint: ["#ffffff", "#cfe2ff", "#e6dcff", "#fff1d6"][h % 4] }; });
+let shoot = null;
+function drawStars(ts) {
+  const cv = $("#stars"); if (!cv) return;
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  const v = S.view, tt = ts / 1000;
+  for (const s of STARS) {
+    const x = ((s.x * w + v.x * .03 * s.z) % w + w) % w, y = ((s.y * h + v.y * .03 * s.z) % h + h) % h;
+    const a = MOTION ? .35 + .65 * (.5 + .5 * Math.sin(tt * s.sp + s.ph)) : .7;
+    ctx.globalAlpha = a * (s.z > .9 ? 1 : .75); ctx.fillStyle = s.tint;
+    ctx.beginPath(); ctx.arc(x, y, s.r * (s.z > .95 ? 1.4 : 1), 0, 6.283); ctx.fill();
+    if (s.r > 1.25 && a > .8) { ctx.globalAlpha = (a - .8) * 1.2; ctx.fillRect(x - s.r * 3, y - .3, s.r * 6, .6); ctx.fillRect(x - .3, y - s.r * 3, .6, s.r * 6); }
+  }
+  if (MOTION) {
+    if (!shoot && Math.random() < .0025) shoot = { x: Math.random() * w * .8, y: Math.random() * h * .4, t: 0 };
+    if (shoot) {
+      shoot.t += .016; const len = 140, px = shoot.x + shoot.t * 520, py = shoot.y + shoot.t * 230;
+      const g = ctx.createLinearGradient(px - len, py - len * .44, px, py); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(220,235,255,.9)");
+      ctx.globalAlpha = Math.max(0, 1 - shoot.t * 1.4); ctx.strokeStyle = g; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(px - len, py - len * .44); ctx.lineTo(px, py); ctx.stroke();
+      if (shoot.t > .75) shoot = null;
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+let loopOn = false, lastTs = 0;
+function startLoop() { if (!loopOn) { loopOn = true; lastTs = performance.now(); requestAnimationFrame(loop); } }
+function loop(ts) {
+  const dt = Math.min(.05, (ts - lastTs) / 1000); lastTs = ts;
+  drawStars(ts);
+  const D = S.D, R = D && D.orbit && D.render;
+  if (R) for (let i = 0; i < R.sparks.length; i++) {
+    const s = R.sparks[i]; if (!s.e.g) continue;
+    s.t = (s.t + s.sp * dt) % 1;
+    const [x, y] = qPoint(s.e.g, s.t);
+    R.sparkEls[i].setAttribute("cx", x.toFixed(1)); R.sparkEls[i].setAttribute("cy", y.toFixed(1));
+  }
+  const L = S.level === "universe" && S.U;
+  if (L && L.sparks) for (let i = 0; i < L.sparks.length; i++) {
+    const s = L.sparks[i]; s.t = (s.t + s.sp * dt) % 1;
+    const [x, y] = qPoint(s.e.g, s.t); L.sparkEls[i].setAttribute("cx", x.toFixed(1)); L.sparkEls[i].setAttribute("cy", y.toFixed(1));
+  }
+  if (MOTION) requestAnimationFrame(loop); else loopOn = false;
+}
+window.addEventListener("resize", () => drawStars(performance.now()));
+
+/* ---------- universe: the cluster; each namespace is a galaxy ---------- */
+const tone = g => g.problems ? "bad" : (g.degraded || g.podsReady < g.pods) ? "warn" : "ok";
+const TONE = { ok: ["#7fb0ff", "#b9a8ff"], warn: ["#ffcf6b", "#ff9f5a"], bad: ["#ff6b6b", "#ff9a9a"] };
+function uniLayout(u) {
+  const gals = u.galaxies.map(g => ({ g, r: 46 + Math.min(150, Math.sqrt(g.objects) * 11) }))
+    .sort((a, b) => b.r - a.r || a.g.namespace.localeCompare(b.g.namespace));
+  const core = u.stars.length ? 70 + u.stars.length * 12 : 0; // cluster Nodes sit at the centre
+  let area = Math.PI * (core + 60) ** 2;
+  gals.forEach((x, i) => {
+    const d = Math.sqrt((area + Math.PI * (x.r + 60) ** 2 / 2) / Math.PI) * 1.02;
+    x.x = Math.cos(i * 2.39996 + .6) * d; x.y = Math.sin(i * 2.39996 + .6) * d; area += Math.PI * (x.r + 60) ** 2;
+  });
+  for (let it = 0; it < 200; it++) {
+    for (let i = 0; i < gals.length; i++) for (let j = i + 1; j < gals.length; j++) {
+      const p = gals[i], q = gals[j]; let dx = q.x - p.x, dy = q.y - p.y; const d = Math.hypot(dx, dy) || 1, min = (p.r + q.r) * 1.12 + 90; // room for the names under each galaxy
+      if (d < min) { const o = (min - d) / 2; dx /= d; dy /= d; p.x -= dx * o; p.y -= dy * o; q.x += dx * o; q.y += dy * o; }
+    }
+    for (const p of gals) { const d = Math.hypot(p.x, p.y) || 1, min = core + p.r + 110; if (d < min) { p.x *= min / d; p.y *= min / d; } p.x *= .997; p.y *= .997; }
+  }
+  const stars = u.stars.map((s, i) => { const a = i * 2 * Math.PI / Math.max(1, u.stars.length) - Math.PI / 2, rr = u.stars.length > 1 ? core * .55 : 0; return { s, x: Math.cos(a) * rr, y: Math.sin(a) * rr, pods: Object.values(s.pods).reduce((a, b) => a + b, 0) }; });
+  return { gals, stars, core, byNs: new Map(gals.map(x => [x.g.namespace, x])) };
+}
+function galaxySVG(x, i) {
+  const g = x.g, [c1, c2] = TONE[tone(g)], h = hash(g.namespace), n = Math.min(170, 26 + g.objects);
+  let stars = "";
+  for (let k = 0; k < n; k++) { // two logarithmic arms plus a sprinkle of halo stars
+    const hk = hash(g.namespace + k), arm = k % 2, t = Math.pow(k / n, .8);
+    const ang = t * 4.2 + arm * Math.PI + ((hk % 100) / 100 - .5) * .7;
+    const rad = t * x.r * .95 + ((hk >>> 7) % 100) / 100 * 8;
+    const sr = 1 + ((hk >>> 3) % 100) / 45 * (1 - t * .5);
+    stars += `<circle cx="${(Math.cos(ang) * rad).toFixed(1)}" cy="${(Math.sin(ang) * rad * .82).toFixed(1)}" r="${sr.toFixed(2)}" fill="${k % 3 ? c1 : (k % 5 ? "#fff" : c2)}" opacity="${(.35 + ((hk >>> 11) % 60) / 100).toFixed(2)}"/>`;
+  }
+  const dur = 90 + h % 80, dir = h % 2 ? 1 : -1;
+  return `<g class="galaxy t-${tone(g)}" data-ns="${esc(g.namespace)}" transform="translate(${x.x.toFixed(1)},${x.y.toFixed(1)})">
+<circle class="ghalo" r="${(x.r * .95).toFixed(1)}" style="fill:${c1}"/>
+<ellipse class="gdisc" rx="${(x.r * .9).toFixed(1)}" ry="${(x.r * .74).toFixed(1)}" fill="url(#gcore-${tone(g)})"/>
+<g class="gpop" style="--d:${(i * .05).toFixed(2)}s"><g class="spin" style="animation-duration:${dur}s;--dir:${dir}">${stars}
+<circle r="${(x.r * .26).toFixed(1)}" fill="url(#gcore-${tone(g)})"/><circle r="${Math.max(2.5, x.r * .05).toFixed(1)}" fill="#fff"/></g></g>
+<circle class="ghit" r="${(x.r + 10).toFixed(1)}"/>
+<g class="gtext" transform="translate(0,${(x.r + 26).toFixed(1)})"><text class="gname" text-anchor="middle">${esc(g.namespace)}</text>
+<text class="gstat" y="18" text-anchor="middle">${esc(t("uniStat", g.systems, g.podsReady, g.pods))}${g.problems ? ` · ⚠ ${g.problems}` : ""}</text></g></g>`;
+}
+function renderUniverse() {
+  const u = S.uni, L = S.U = uniLayout(u);
+  let core = "";
+  if (L.stars.length) {
+    core += `<circle class="core-ring" r="${L.core}"/><text class="core-label" text-anchor="middle" y="${-L.core - 12}">${esc(t("clusterCore"))} · ${L.stars.length}</text>`;
+    for (const st of L.stars) core += `<g class="nstar" data-node="${esc(st.s.name)}" transform="translate(${st.x.toFixed(1)},${st.y.toFixed(1)})"><circle class="nglow" r="${14 + Math.min(16, Math.sqrt(st.pods) * 2.4)}"/><circle r="5.5" fill="#fff"/><path d="M-22 0H22M0-22V22" class="flare"/><text y="30" text-anchor="middle">${esc(trunc(st.s.name, 22))}</text><title>${esc(st.s.name)} · ${st.pods} pods</title></g>`;
+  }
+  let br = "";
+  const sparks = [];
+  u.bridges.forEach((b, i) => { // intergalactic routes for cross-namespace references
+    const a = L.byNs.get(b.from), z = L.byNs.get(b.to); if (!a || !z) return;
+    const geo = lineGeom({ x: a.x, y: a.y, r: a.r * .5 }, { x: z.x, y: z.y, r: z.r * .5 }, .3);
+    br += `<path class="bridge" d="${geo.d}" style="stroke-width:${(1.5 + Math.log2(b.count + 1) * 1.5).toFixed(1)}"><title>${esc(b.from)} → ${esc(b.to)} · ${b.count} (${esc(b.relations.join(", "))})</title></path>`;
+    if (MOTION) sparks.push({ e: { g: geo }, t: (i * .31) % 1, sp: .18 });
+  });
+  let loads = "";
+  for (const st of L.stars) for (const [ns, n] of Object.entries(st.s.pods)) { // which galaxies run on which Node: shown on hover
+    const x = L.byNs.get(ns); if (!x) continue;
+    loads += `<path class="load" data-ns="${esc(ns)}" data-node="${esc(st.s.name)}" d="${lineGeom({ x: x.x, y: x.y, r: x.r * .3 }, { x: st.x, y: st.y, r: 10 }, .15).d}" style="stroke-width:${(.8 + Math.sqrt(n) * .7).toFixed(1)}"/>`;
+  }
+  $("#cols").innerHTML = core; $("#edges").innerHTML = loads + br; $("#labels").innerHTML = ""; $("#lanes").innerHTML = "";
+  $("#nodes").innerHTML = L.gals.map(galaxySVG).join("");
+  $("#sparks").innerHTML = sparks.map(() => `<circle class="spark" r="3" style="fill:#cfe0ff;color:#9fc6ff"/>`).join("");
+  L.sparks = sparks; L.sparkEls = [...$("#sparks").children];
+  $("#minimap").hidden = true;
+  applyView();
+}
+function cullUniverse() {
+  const L = S.U; if (!L || S.level !== "universe") return;
+  const k = S.view.k, f = Math.min(1 / k, 2.4) * k, kept = [];
+  const order = L.gals.slice().sort((a, b) => b.g.problems - a.g.problems || b.g.objects - a.g.objects);
+  for (const x of order) {
+    const el = document.querySelector(`.galaxy[data-ns="${CSS.escape(x.g.namespace)}"]`); if (!el) continue;
+    const w = Math.max(x.g.namespace.length * 9.2, 120) * f, cx = x.x * k, y = (x.y + x.r + 12) * k;
+    const full = [cx - w / 2, y, cx + w / 2, y + 36 * f], name = [cx - w / 2, y, cx + w / 2, y + 20 * f];
+    const hit = b => kept.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    const okFull = !hit(full), okName = okFull || !hit(name);
+    el.classList.toggle("lh", !okName); el.classList.toggle("lh2", okName && !okFull);
+    if (okName) kept.push(okFull ? full : name);
+  }
+}
+function fitUniverse() {
+  const L = S.U; if (!L) return;
+  let x0 = -L.core, y0 = -L.core, x1 = L.core, y1 = L.core;
+  for (const p of L.gals) { x0 = Math.min(x0, p.x - p.r * 1.3); y0 = Math.min(y0, p.y - p.r * 1.3); x1 = Math.max(x1, p.x + p.r * 1.3); y1 = Math.max(y1, p.y + p.r + 60); }
+  const r = $("#svg").getBoundingClientRect(), pad = 30;
+  const k = Math.max(.15, Math.min(1.2, (r.width - pad * 2) / (x1 - x0), (r.height - pad * 2) / (y1 - y0)));
+  S.view = { k, x: (r.width - (x1 - x0) * k) / 2 - x0 * k, y: (r.height - (y1 - y0) * k) / 2 - y0 * k };
+  applyView();
+}
+function tween(to, ms, done) {
+  const from = { ...S.view }, t0 = performance.now();
+  const step = now => {
+    const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+    S.view = { k: from.k + (to.k - from.k) * e, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e }; applyView();
+    if (p < 1) requestAnimationFrame(step); else if (done) done();
+  };
+  requestAnimationFrame(step);
+}
+function warpInto(ns) { // fly into a galaxy, then show the namespace
+  $("#tip").hidden = true; uniHover(null);
+  const x = S.U && S.U.byNs.get(ns), r = $("#svg").getBoundingClientRect();
+  const go = () => { $("#canvas").classList.remove("warping"); enterGalaxy(ns); };
+  if (!x || !MOTION) return go();
+  const k = Math.min(6, r.height / (x.r * 1.2));
+  $("#canvas").classList.add("warping");
+  tween({ k, x: r.width / 2 - x.x * k, y: r.height / 2 - x.y * k }, 650, go);
+}
+function enterGalaxy(ns) {
+  S.level = "galaxy"; S.ns = ns; S.orbitPos = null; S.selected = S.focus = S.impact = null; S.expanded.clear(); S.panel = "auto";
+  if (!S.namespaces.includes(ns)) S.namespaces.push(ns);
+  load(false);
+}
+function enterUniverse() {
+  if (S.mode === "static") return;
+  $("#tip").hidden = true;
+  S.level = "universe"; S.selected = S.focus = S.impact = null; S.panel = "auto"; S.D = null;
+  loadUniverse(false);
+}
+async function loadUniverse(refresh) {
+  S.loading = true; S.error = null; renderAll();
+  $("#refresh").disabled = true;
+  try { S.uni = await api("/api/v1/universe?" + new URLSearchParams({ lang, refresh: refresh ? "1" : "" })); }
+  catch (e) { S.error = e.message; S.uni = null; }
+  S.loading = false; $("#refresh").disabled = false;
+  if (S.uni && !S.uni.galaxies.length && S.ns) { // no cluster-wide list permission: go to the user's namespace
+    S.uniDenied = true; enterGalaxy(S.ns); return;
+  }
+  S.userView = false; renderAll();
+  requestAnimationFrame(fitUniverse);
+}
+function renderUniverseKPI() {
+  const u = S.uni, el = $("#kpis"); if (!u) { el.innerHTML = ""; return; }
+  const cnt = k => u.galaxies.filter(g => tone(g) === k).length;
+  const pods = u.galaxies.reduce((a, g) => a + g.pods, 0), ready = u.galaxies.reduce((a, g) => a + g.podsReady, 0);
+  const objs = u.galaxies.reduce((a, g) => a + g.objects, 0);
+  const top = u.galaxies.slice().sort((a, b) => b.objects - a.objects).slice(0, 4), max = top.length ? top[0].objects : 1;
+  el.innerHTML = `
+<div class="kpi glass"><div class="k"><span>${esc(t("galaxies"))}</span></div>
+  <div class="donut-row">${donut([{ v: cnt("ok"), c: "var(--ok)", l: t("healthy") }, { v: cnt("warn"), c: "var(--warn)", l: t("progressing") }, { v: cnt("bad"), c: "var(--bad)", l: t("problems") }])}
+  <div><div class="v">${u.galaxies.length}<small>${esc(t("namespacesUnit"))}</small></div>
+  <ul><li><span class="dot" style="background:var(--ok)"></span>${esc(t("healthy"))}<b>${cnt("ok")}</b></li><li><span class="dot" style="background:var(--warn)"></span>${esc(t("progressing"))}<b>${cnt("warn")}</b></li><li><span class="dot" style="background:var(--bad)"></span>${esc(t("problems"))}<b>${cnt("bad")}</b></li></ul></div></div></div>
+<div class="kpi glass ${pods && ready === pods ? "good" : ""}"><div class="k"><span>${esc(t("podsReady"))}</span></div>
+  <div class="v">${ready}<small>/ ${pods}</small></div>
+  <div class="meter">${pods ? `<span style="width:${ready * 100 / pods}%;background:var(--ok);box-shadow:0 0 10px var(--ok)"></span><span style="flex:1;background:${ready < pods ? "var(--bad)" : "transparent"};opacity:.75"></span>` : ""}</div></div>
+<div class="kpi glass ${u.problems ? "crit" : "good"}"><div class="k"><span>${esc(t("problems"))}</span></div>
+  <div class="v">${u.problems}</div><div class="sub">${esc(t("unverifiedShort", u.unverified))}</div></div>
+<div class="kpi glass"><div class="k"><span>${esc(t("largestGalaxies"))}</span><span>${objs}</span></div>
+  <div class="bars">${top.map(g => `<div class="b" title="${esc(g.namespace)}: ${g.objects}"><span>${esc(g.namespace)}</span><div class="track"><div class="fill" style="width:${g.objects * 100 / max}%"></div></div><b>${g.objects}</b></div>`).join("")}</div></div>
+<div class="kpi glass"><div class="k"><span>${esc(t("clusterCore"))}</span><span>${u.stars.length}</span></div>
+  <div class="v">${u.stars.length}<small>${esc(t("nodesUnit"))}</small></div><div class="sub">${esc(t("bridgesN", u.bridges.length))}</div></div>`;
+}
+function panelUniverse() {
+  const u = S.uni; if (!u) return `<div class="pane hint">${S.loading ? esc(t("scanning")) : ""}</div>`;
+  const rows = u.galaxies.slice().sort((a, b) => b.problems - a.problems || (tone(b) === "warn") - (tone(a) === "warn") || b.objects - a.objects);
+  return `<div class="pane"><div class="kindline">${esc(t("universe"))}</div><div class="title">${esc(t("universeTitle"))}</div><p class="hint">${esc(t("universeHint"))}</p></div>
+<div class="pane"><h3>${esc(t("galaxies"))} · ${u.galaxies.length}</h3><ul class="glist">${rows.map(g => `<li><button class="grow" data-warp="${esc(g.namespace)}"><span class="dot" style="background:var(--${tone(g) === "ok" ? "ok" : tone(g) === "warn" ? "warn" : "bad"})"></span><span class="gn">${esc(g.namespace)}</span><span class="gs">${esc(t("uniStat", g.systems, g.podsReady, g.pods))}</span>${g.problems ? `<span class="code">⚠ ${g.problems}</span>` : ""}</button></li>`).join("")}</ul></div>
+${u.warnings && u.warnings.length ? `<div class="pane"><h3>${esc(t("warnings"))}</h3><div class="callout warn">${u.warnings.map(esc).join("<br>")}</div></div>` : ""}`;
+}
+$("#svg defs").insertAdjacentHTML("beforeend", Object.entries(TONE).map(([k, [c1, c2]]) =>
+  `<radialGradient id="gcore-${k}"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${c2}" stop-opacity=".95"/><stop offset="1" stop-color="${c1}" stop-opacity="0"/></radialGradient>`).join(""));
+function uniTip(ns, ev) {
+  const x = S.U && S.U.byNs.get(ns), tip = $("#tip"); if (!x) return;
+  const g = x.g, kinds = Object.entries(g.kinds).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const st = tone(g), col = st === "ok" ? "var(--ok)" : st === "warn" ? "var(--warn)" : "var(--bad)";
+  tip.innerHTML = `<div class="kindline"><span class="dot" style="background:${col}"></span>${esc(t("galaxy"))} · Namespace</div>
+<div class="tipname">${esc(g.namespace)}</div>
+<div class="tipstats"><span>${esc(t("uniStat", g.systems, g.podsReady, g.pods))}</span><span>${g.objects} ${esc(t("resources"))}</span></div>
+<div class="labels">${kinds.map(([k, n]) => `<code>${esc(k)} ${n}</code>`).join("")}</div>
+${g.problems ? `<div class="tipprob"><span class="code">⚠ ${g.problems}</span> ${esc(t("problems"))}</div>` : ""}<div class="hint" style="margin-top:8px">${esc(t("clickToEnter"))}</div>`;
+  tip.hidden = false; moveTip(ev);
+}
+function uniHover(ns) { // show which Nodes a galaxy runs on
+  document.querySelectorAll("#edges .load").forEach(el => el.classList.toggle("on", !!ns && el.dataset.ns === ns));
+  document.querySelectorAll("#nodes .galaxy").forEach(el => el.classList.toggle("dimg", !!ns && el.dataset.ns !== ns));
+}
+/* ---------- KPI strip ---------- */
+function donut(parts, size = 56, stroke = 8) {
+  const total = parts.reduce((a, p) => a + p.v, 0), r = (size - stroke) / 2, C = 2 * Math.PI * r;
+  let off = 0, arcs = "";
+  for (const p of parts) {
+    if (!p.v) continue;
+    const len = C * p.v / total, gap = parts.filter(x => x.v).length > 1 ? 2 : 0; // 2px surface gap between segments
+    arcs += `<circle r="${r}" cx="${size / 2}" cy="${size / 2}" fill="none" stroke="${p.c}" stroke-width="${stroke}" stroke-linecap="butt"
+      stroke-dasharray="${Math.max(0, len - gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 ${size / 2} ${size / 2})" style="filter:drop-shadow(0 0 4px ${p.c})"><title>${esc(p.l)}: ${p.v}</title></circle>`;
+    off += len;
+  }
+  return `<svg width="${size}" height="${size}" role="img" aria-label="${esc(parts.map(p => p.l + " " + p.v).join(", "))}"><circle r="${r}" cx="${size / 2}" cy="${size / 2}" fill="none" stroke="var(--hover)" stroke-width="${stroke}"/>${arcs}</svg>`;
+}
+function renderKPI() {
+  if (S.level === "universe") return renderUniverseKPI();
+  const el = $("#kpis");
+  if (!S.D) { el.innerHTML = ""; return; }
+  const nodes = S.D.base.filter(n => !n.synthetic);
+  const st = s => nodes.filter(n => n.status === s).length;
+  const h = st("Healthy"), pr = st("Progressing"), dg = st("Degraded"), rated = h + pr + dg;
+  const pods = nodes.filter(n => n.kind === "Pod"), ready = pods.filter(n => n.summary && n.summary.ready).length;
+  const probs = S.check ? S.check.problems.length : 0, unv = S.check ? S.check.unverified : 0;
+  const ids = new Set(S.D.base.map(n => n.id));
+  const rels = new Map();
+  for (const e of S.graph.edges) if (ids.has(e.source) && ids.has(e.target)) rels.set(e.relation, (rels.get(e.relation) || 0) + 1);
+  const top = [...rels].sort((a, b) => b[1] - a[1]).slice(0, 4), max = top.length ? top[0][1] : 1;
+  const comp = CATS.map(c => [c, nodes.filter(n => cat(n.kind) === c).length]).filter(([, v]) => v);
+  const compTotal = comp.reduce((a, [, v]) => a + v, 0) || 1;
+  el.innerHTML = `
+<div class="kpi glass"><div class="k"><span>${esc(t("health"))}</span></div>
+  <div class="donut-row">${donut([{ v: h, c: "var(--ok)", l: t("healthy") }, { v: pr, c: "var(--warn)", l: t("progressing") }, { v: dg, c: "var(--bad)", l: t("degraded") }])}
+  <div><div class="v">${rated ? Math.round(h * 100 / rated) : 0}<small>% ${esc(t("healthyPct"))}</small></div>
+  <ul><li><span class="dot" style="background:var(--ok)"></span>${esc(t("healthy"))}<b>${h}</b></li><li><span class="dot" style="background:var(--warn)"></span>${esc(t("progressing"))}<b>${pr}</b></li><li><span class="dot" style="background:var(--bad)"></span>${esc(t("degraded"))}<b>${dg}</b></li></ul></div></div></div>
+<div class="kpi glass ${pods.length && ready === pods.length ? "good" : ""}"><div class="k"><span>${esc(t("podsReady"))}</span></div>
+  <div class="v">${ready}<small>/ ${pods.length}</small></div>
+  <div class="meter" title="${ready}/${pods.length}">${pods.length ? `<span style="width:${ready * 100 / pods.length}%;background:var(--ok);box-shadow:0 0 10px var(--ok)"></span><span style="flex:1;background:${ready < pods.length ? "var(--bad)" : "transparent"};opacity:.75"></span>` : ""}</div>
+  <div class="sub">${pods.length ? "" : esc(t("noWorkloads"))}</div></div>
+<div class="kpi glass ${probs ? "crit" : "good"}"><div class="k"><span>${esc(t("problems"))}</span></div>
+  <div class="v">${probs}</div><div class="sub">${esc(probs || unv ? t("unverifiedShort", unv) : t("allClear"))}</div></div>
+<div class="kpi glass"><div class="k"><span>${esc(t("topRelations"))}</span><span>${S.graph.edges.length}</span></div>
+  <div class="bars">${top.map(([r, v]) => `<div class="b" title="${esc(r)}: ${v}"><span>${esc(r)}</span><div class="track"><div class="fill" style="width:${v * 100 / max}%"></div></div><b>${v}</b></div>`).join("")}</div></div>
+<div class="kpi glass"><div class="k"><span>${esc(t("composition"))}</span><span>${nodes.length}</span></div>
+  <div class="stack">${comp.map(([c, v]) => `<span title="${esc(t("cat" + c))}: ${v}" style="flex:${v / compTotal};background:var(--${c});color:var(--${c})"></span>`).join("")}</div>
+  <div class="stack-legend">${comp.map(([c, v]) => `<span><span class="dot" style="background:var(--${c})"></span>${esc(t("cat" + c))} <b>${v}</b></span>`).join("")}</div></div>`;
+}
+
+/* ---------- pan & zoom ---------- */
+function applyView() {
+  const v = S.view;
+  $("#vp").setAttribute("transform", `translate(${v.x},${v.y}) scale(${v.k})`);
+  const svg = $("#svg");
+  svg.classList.toggle("far", v.k < .55); // overview: simplified cards / fewer labels
+  svg.classList.toggle("vfar", v.k < .32);
+  svg.style.setProperty("--inv", Math.min(3.2, 1 / v.k)); // cluster names keep a readable screen size
+  if (S.D && S.D.lanes) { // lane titles live in screen space so they stay readable at any zoom
+    const r = $("#svg").getBoundingClientRect();
+    const gap = (W + GX) * v.k; // full names, then short names, then dot + count as lanes get closer
+    $("#lanes").classList.toggle("tight", gap < 170);
+    $("#lanes").classList.toggle("compact", gap < 72);
+    document.querySelectorAll(".lanechip").forEach(el => {
+      const l = S.D.lanes.get(Number(el.dataset.lane)); if (!l) return;
+      const x = (l.x + W / 2) * v.k + v.x;
+      el.style.transform = `translateX(${x}px) translateX(-50%)`;
+      el.hidden = x < 0 || x > r.width;
+    });
+  }
+  mmViewport();
+  if (S.D && S.D.orbit) { clearTimeout(cullTimer); cullTimer = setTimeout(cullLabels, 60); }
+  if (S.level === "universe") { clearTimeout(cullTimer); cullTimer = setTimeout(cullUniverse, 60); }
+}
+function fit(only) {
+  const D = S.D; if (!D || !D.pos.size) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const id of D.pos.keys()) {
+    if (only && !only.has(id)) continue;
+    const b = box(id); x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0 - (D.orbit ? 24 : TOP)); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1); }
+  const r = $("#svg").getBoundingClientRect(), pad = only ? 80 : 36; // impact framing leaves room for the impact bar
+  // overview first (monitoring convention); wheel/+ zooms into readable detail
+  const k = Math.max(.2, Math.min(only ? 1 : D.orbit ? 1.4 : 1.15, (r.width - pad * 2) / (x1 - x0 + (D.orbit ? 0 : 90)), (r.height - pad * 2) / (y1 - y0)));
+  const w = (x1 - x0) * k, h = (y1 - y0) * k;
+  S.view = { k, x: w < r.width - pad * 2 ? (r.width - w) / 2 - x0 * k : pad - x0 * k, y: h < r.height - pad * 2 ? (r.height - h) / 2 - y0 * k : pad - y0 * k };
+  applyView();
+}
+function zoomAt(f, cx, cy) {
+  S.userView = true;
+  const v = S.view, k = Math.min(2.5, Math.max(.1, v.k * f));
+  v.x = cx - (cx - v.x) * (k / v.k); v.y = cy - (cy - v.y) * (k / v.k); v.k = k; applyView();
+}
+function center(id) {
+  if (!S.D || !S.D.pos.get(id)) return;
+  const b = box(id), r = $("#svg").getBoundingClientRect();
+  S.userView = true;
+  S.view.k = Math.max(S.view.k, .9); // jumping to a resource should land at a readable zoom
+  S.view.x = r.width / 2 - b.cx * S.view.k; S.view.y = r.height / 2 - b.cy * S.view.k; applyView();
+}
+(() => {
+  const svg = $("#svg"); let drag = null;
+  svg.addEventListener("wheel", e => { e.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  svg.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    const n = e.target.closest(".node"), p = n && S.D && S.D.orbit && S.D.pos.get(n.dataset.id);
+    drag = { x: e.clientX, y: e.clientY, vx: S.view.x, vy: S.view.y, moved: false, node: p || null };
+  });
+  window.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true; S.userView = true; svg.classList.add("panning");
+    if (drag.node) { // drag a resource: it stays pinned where it is dropped, the rest re-settles around it
+      const r = svg.getBoundingClientRect();
+      dragNode(drag, (e.clientX - r.left - S.view.x) / S.view.k, (e.clientY - r.top - S.view.y) / S.view.k); return;
+    }
+    S.view.x = drag.vx + dx; S.view.y = drag.vy + dy; applyView();
+  });
+  window.addEventListener("pointerup", e => {
+    if (!drag) return;
+    const moved = drag.moved; drag = null; svg.classList.remove("panning");
+    if (moved || !svg.contains(e.target)) return;
+    if (S.level === "universe") { const gx = e.target.closest(".galaxy"); if (gx) warpInto(gx.dataset.ns); return; }
+    const n = e.target.closest(".node");
+    select(n ? n.dataset.id : null);
+  });
+  let hovered = null;
+  svg.addEventListener("pointerover", e => {
+    if (drag && drag.moved) return;
+    if (S.level === "universe") { const gx = e.target.closest(".galaxy"), ns = gx ? gx.dataset.ns : null; if (ns !== hovered) { hovered = ns; uniHover(ns); if (ns) uniTip(ns, e); else $("#tip").hidden = true; } return; }
+    const n = e.target.closest(".node"), id = n ? n.dataset.id : null;
+    if (id === hovered) return;
+    hovered = id; hoverNeighborhood(id);
+    if (id) showTip(id, e); else $("#tip").hidden = true;
+  });
+  svg.addEventListener("pointermove", e => { if (hovered && !$("#tip").hidden) moveTip(e); });
+  svg.addEventListener("pointerleave", () => { hovered = null; hoverNeighborhood(null); uniHover(null); $("#tip").hidden = true; });
+  svg.addEventListener("dblclick", e => {
+    const n = e.target.closest(".node"); if (!n || S.level === "universe") return;
+    const node = S.D.nodes.get(n.dataset.id);
+    if (node.podGroup) { S.expanded.add(node.owner); rebuild(false); return; }
+    setFocus(n.dataset.id);
+  });
+  $("#zin").onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); };
+  $("#zout").onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(.8, r.width / 2, r.height / 2); };
+  $("#zfit").onclick = () => S.level === "universe" ? fitUniverse() : fit();
+})();
+
+/* ---------- actions ---------- */
+function rebuild(refit) {
+  S.D = S.graph ? derive() : null;
+  if (S.selected && S.D && !S.D.nodes.has(S.selected)) S.selected = null;
+  renderAll();
+  if (refit) { S.userView = false; requestAnimationFrame(() => fit()); }
+}
+function select(id) { S.selected = id; if (id) S.panel = "auto"; renderGraph(); renderPanel(); }
+function setFocus(id) { S.focus = id; S.selected = id; rebuild(true); }
+function goto(origId) {
+  const n = S.D.byId.get(origId); if (!n) return;
+  let changed = false;
+  if (S.hidden.has(n.kind)) { S.hidden.delete(n.kind); changed = true; }
+  if (n.kind === "ReplicaSet" && !S.oldRS) { S.oldRS = true; changed = true; }
+  if (S.focus) { S.focus = null; changed = true; }
+  if (changed) S.D = derive();
+  const id = S.D.disp.get(origId) || origId;
+  S.selected = id; S.panel = "auto";
+  renderAll(); requestAnimationFrame(() => center(id));
+}
+async function runImpact(origId, action) {
+  if (S.mode === "static") return;
+  S.impact = { target: origId, action, result: null }; S.impactBusy = true; S.panel = "impact";
+  renderAll();
+  try {
+    const p = new URLSearchParams({ namespace: S.ns, id: origId, action, lang });
+    S.impact.result = await api("/api/v1/impact?" + p);
+  } catch (e) { S.impact.error = e.message; }
+  S.impactBusy = false; renderAll();
+  if (S.impact && S.impact.result) { // frame the blast radius
+    const ids = new Set([S.D.disp.get(origId) || origId, ...S.impact.result.findings.map(f => S.D.disp.get(f.node)).filter(Boolean)]);
+    S.userView = true; // a framed blast radius must not be undone by the auto-fit
+    requestAnimationFrame(() => fit(ids));
+  }
+}
+function closeImpact() { S.impact = null; S.panel = "auto"; renderAll(); }
+
+/* ---------- render: chrome ---------- */
+function renderHeader() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  const q = $("#q"); q.placeholder = t("search") + "   /"; q.setAttribute("aria-label", t("search"));
+  const sel = $("#ns");
+  const opts = S.mode === "static" ? [["", t("allNamespaces")], ...S.namespaces.map(n => [n, n])] : [["__universe__", "🌌 " + t("universeAll")], ...S.namespaces.map(n => [n, n])];
+  const cur = S.level === "universe" ? "__universe__" : S.ns;
+  sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("");
+  $("#home").hidden = S.mode === "static";
+  $("#viewseg").hidden = S.level === "universe"; // Systems/Flow only applies inside a galaxy
+  $("#home").setAttribute("aria-pressed", String(S.level === "universe"));
+  $("#refresh").hidden = S.mode === "static";
+  const n = S.level === "universe" ? (S.uni ? S.uni.problems : 0) : S.check ? S.check.problems.length : 0;
+  const pb = $("#problems");
+  pb.hidden = S.level === "universe" ? !S.uni : !S.check;
+  pb.className = "btn " + (n ? "danger-count" : "ok-count");
+  pb.innerHTML = `${esc(n ? t("problems") : t("noProblems"))}${n ? ` <b>${n}</b>` : ""}`;
+  pb.setAttribute("aria-pressed", String(S.panel === "problems"));
+  document.documentElement.dataset.theme = theme;
+  const tb = $("#theme");
+  tb.innerHTML = theme === "dark" ? "☀" : "☾"; tb.title = tb.ariaLabel = t(theme === "dark" ? "themeLight" : "themeDark");
+  document.querySelectorAll("[data-layout]").forEach(b => { b.textContent = t(b.dataset.layout === "flow" ? "viewFlow" : "viewNetwork"); b.setAttribute("aria-pressed", String(b.dataset.layout === S.layout)); });
+  $("#modebadge").textContent = S.mode === "static" ? t("offline") : t("live");
+  const stampAt = S.level === "universe" ? S.uni && S.uni.generatedAt : S.graph && S.graph.generatedAt;
+  $("#stamp").innerHTML = stampAt ? (S.mode === "serve" ? "<i></i>" : "") + esc(t("scannedAt", new Date(stampAt).toLocaleTimeString(lang === "ko" ? "ko-KR" : "en-US", { hour: "2-digit", minute: "2-digit" }))) : "";
+}
+function renderSide() {
+  $("#side").classList.toggle("uni", S.level === "universe");
+  if (S.level === "universe") {
+    $("#kinds").innerHTML = "";
+    $("#legend").innerHTML = [["ok", "healthy"], ["warn", "progressing"], ["bad", "problems"]].map(([k, l]) => `<div><span class="dot" style="background:${TONE[k][0]};box-shadow:0 0 8px ${TONE[k][0]}"></span>${esc(t("galaxy"))}: ${esc(t(l))}</div>`).join("")
+      + `<div><span class="dot" style="background:#fff;box-shadow:0 0 8px #ffe0a0"></span>${esc(t("clusterCore"))}: Node</div><div><span class="line" style="border-top-color:#9fc6ff"></span>${esc(t("bridgeLegend"))}</div>`;
+    return;
+  }
+  if (!S.graph) { $("#kinds").innerHTML = ""; return; }
+  const counts = new Map();
+  for (const n of S.graph.nodes) counts.set(n.kind, (counts.get(n.kind) || 0) + 1);
+  const kinds = [...counts.keys()].sort((a, b) => (COL[a] ?? 4) - (COL[b] ?? 4) || a.localeCompare(b));
+  $("#kinds").innerHTML = kinds.map(k => `<button class="kind" data-kind="${esc(k)}" aria-pressed="${!S.hidden.has(k)}"><span class="sw" style="background:var(--${cat(k)})"></span>${esc(k)}<span class="n">${counts.get(k)}</span></button>`).join("")
+    + (S.hidden.size ? `<button class="kind" id="showall" style="color:var(--accent)">${esc(t("showAll"))}</button>` : "");
+  $("#groupPods").checked = S.groupPods; $("#oldRS").checked = S.oldRS;
+  $("#legend").innerHTML = [["Healthy", "healthy"], ["Progressing", "progressing"], ["Degraded", "degraded"]].map(([s, k]) => `<div><span class="dot" style="background:${STATUS_COLOR[s]}"></span>${esc(t(k))}</div>`).join("")
+    + `<div><span class="line flow"></span>${esc(t("trafficFlow"))}</div><div><span class="line"></span>${esc(t("edgeOk"))}</div><div><span class="line dangling"></span>${esc(t("edgeBad"))}</div><div><span class="line unknown"></span>${esc(t("edgeUnk"))}</div>`;
+}
+function renderOverlay() {
+  const o = $("#overlay");
+  let h = "";
+  const have = S.level === "universe" ? S.uni : S.graph;
+  if (S.loading && !have) h = `<div class="box"><div class="radar"></div>${esc(t("scanning"))}</div>`;
+  else if (S.error) h = `<div class="box"><div class="err"><b>${esc(t("loadFailed"))}</b></div><p class="mono">${esc(S.error)}</p><button class="btn" id="retry">${esc(t("retry"))}</button></div>`;
+  else if (S.level !== "universe" && S.D && !S.graph.nodes.length) h = `<div class="box">${esc(t("empty"))}</div>`;
+  else if (S.level !== "universe" && S.D && !S.D.nodes.size) h = `<div class="box">${esc(t("noMatch"))}</div>`;
+  o.innerHTML = h; o.hidden = !h;
+  const r = $("#retry"); if (r) r.onclick = () => load(false);
+}
+function renderBars() {
+  const fb = $("#focusbar");
+  if (S.focus && S.D && S.D.nodes.has(S.focus)) {
+    const n = S.D.nodes.get(S.focus);
+    fb.innerHTML = `<span class="lbl">${esc(t("focus"))}</span><b>${esc(n.kind)}/${esc(trunc(n.name, 28))}</b>
+<span class="lbl">${esc(t("depth"))}</span><span class="stepper"><button id="dminus" aria-label="-">−</button><span>${S.depth}</span><button id="dplus" aria-label="+">+</button></span>
+<span class="seg">${["both", "up", "down"].map(d => `<button data-dir="${d}" aria-pressed="${S.dir === d}">${esc(t(d))}</button>`).join("")}</span>
+<button class="btn" id="unfocus">${esc(t("clear"))} ✕</button>`;
+    fb.hidden = false;
+    $("#dminus").onclick = () => { S.depth = Math.max(1, S.depth - 1); rebuild(true); };
+    $("#dplus").onclick = () => { S.depth = Math.min(8, S.depth + 1); rebuild(true); };
+    $("#unfocus").onclick = () => { S.focus = null; rebuild(true); };
+    fb.querySelectorAll("[data-dir]").forEach(b => b.onclick = () => { S.dir = b.dataset.dir; rebuild(true); });
+  } else fb.hidden = true;
+  const ib = $("#impactbar");
+  if (S.impact) {
+    const tn = S.D && S.D.byId.get(S.impact.target);
+    const count = S.impact.result ? S.impact.result.findings.length : 0;
+    ib.innerHTML = `<b role="button" tabindex="0" id="showimpact" style="cursor:pointer">${esc(t("impactOf", tn ? tn.kind + "/" + tn.name : S.impact.target, t({ delete: "del", change: "change", unavailable: "unavailable" }[S.impact.action])))}</b>
+<span class="lbl">${S.impactBusy ? esc(t("running")) : esc(t("affected", count))}</span><button class="btn" id="closeimpact">${esc(t("closeImpact"))} ✕</button>`;
+    ib.hidden = false;
+    $("#closeimpact").onclick = closeImpact;
+    $("#showimpact").onclick = () => { S.panel = "impact"; renderPanel(); };
+  } else ib.hidden = true;
+}
+
+/* ---------- render: panel ---------- */
+const nodeLink = (id, label) => `<button class="link" data-goto="${esc(id)}">${esc(label || id.split("/").slice(1).filter((p, i) => i !== 1).join("/"))}</button>`;
+const shortId = id => { const p = id.split("/"); return p[1] + "/" + p[3]; };
+function stateTag(state) {
+  if (state === "resolved") return "";
+  const bad = state === "dangling" || state === "not-permitted";
+  return `<span class="tag ${bad ? "bad" : "weak"}">${esc(t(state))}</span>`;
+}
+function evidenceList(evs) {
+  return `<ul class="ev">${evs.map(ev => `<li><span class="t">${esc(ev.type)}</span><code>${esc(ev.fieldPath)}</code>${ev.detail ? Object.entries(ev.detail).map(([k, v]) => `<span class="kv">${esc(k)}=${esc(v)}</span>`).join("") : ""}</li>`).join("")}</ul>`;
+}
+function relItems(edges, outgoing) {
+  return `<ul class="rels">${edges.map(e => {
+    const other = outgoing ? e.target : e.source;
+    return `<li class="rel"><div class="rel-head"><span class="relname">${esc(e.relation)}</span>${outgoing ? "→" : "←"} ${nodeLink(other, shortId(other))} ${stateTag(e.state)}${e.confidence !== "exact" ? `<span class="tag weak">${esc(e.confidence)}</span>` : ""}</div>
+${e.attrs && e.attrs.reason ? `<div class="hint">${esc(e.attrs.reason)}</div>` : ""}${evidenceList(e.evidence)}</li>`;
+  }).join("")}</ul>`;
+}
+function panelOverview() {
+  const g = S.graph; if (!g) return `<div class="pane hint">${S.loading ? esc(t("scanning")) : ""}</div>`;
+  const problems = S.check.problems.slice(0, 5);
+  return `${S.uniDenied ? `<div class="pane"><div class="callout warn">${esc(t("uniDenied", S.ns))}</div></div>` : ""}<div class="pane"><div class="kindline">${esc(S.mode === "static" ? t("offline") : t("live"))}</div>
+<div class="title">${esc(S.ns || t("allNamespaces"))}</div>
+<p class="hint">${esc(t("overviewHint"))}</p>
+<div class="hint tips"><span><kbd>/</kbd> ${esc(t("keySearch"))} · <kbd>Esc</kbd> ${esc(t("keyEsc"))} · <kbd>F</kbd> ${esc(t("keyFit"))}</span></div></div>
+${problems.length ? `<div class="pane"><h3>${esc(t("problems"))} · ${S.check.problems.length}</h3>${problems.map(problemItem).join("")}</div>` : ""}
+${g.warnings && g.warnings.length ? `<div class="pane"><h3>${esc(t("warnings"))}</h3><div class="callout warn">${g.warnings.map(esc).join("<br>")}</div></div>` : ""}`;
+}
+function panelNode(n) {
+  const g = S.graph;
+  const statusHtml = n.status && n.status !== "Unknown" ? `<span class="status"><span class="dot" style="background:${STATUS_COLOR[n.status]}"></span>${esc(statusLabel(n.status))}${n.reason ? " · " + esc(n.reason) : ""}</span>` : "";
+  let h = `<div class="pane"><div class="kindline"><span class="dot" style="background:var(--${cat(n.kind)})"></span>${esc(n.podGroup ? "Pods" : n.kind)}${n.namespace ? " · " + esc(n.namespace) : ""}</div>
+<div class="title">${esc(n.name)}</div><div class="row">${statusHtml}${n.synthetic ? `<span class="tag weak">${esc(t("synthetic"))}</span>` : ""}</div>`;
+  if (n.podGroup) {
+    h += `<div class="actions"><button class="btn" id="expand">${esc(t("expand"))}</button></div></div>
+<div class="pane"><h3>${esc(t("members"))} · ${n.members.length}</h3><ul class="rels">${n.members.map(m => `<li class="rel"><div class="rel-head">${STATUS_COLOR[m.status] ? `<span class="dot" style="background:${STATUS_COLOR[m.status]}"></span>` : ""}${nodeLink(m.id, m.name)}${m.reason ? `<span class="hint">${esc(m.reason)}</span>` : ""}</div></li>`).join("")}</ul></div>`;
+    return h;
+  }
+  const canImpact = S.mode !== "static";
+  h += `<div class="actions"><div class="row"><button class="btn" id="focusbtn">◎ ${esc(t("focusOn"))}</button>${S.D.ownerOf.has(n.id) && S.groupPods && S.expanded.has(S.D.ownerOf.get(n.id)) ? `<button class="btn" id="collapse">${esc(t("collapse"))}</button>` : ""}<button class="btn" id="copyid">${esc(t("copyId"))}</button></div>
+<div class="row"><span class="hint">${esc(t("impact"))}</span><span class="seg">${[["delete", "del"], ["change", "change"], ["unavailable", "unavailable"]].map(([a, k]) => `<button data-impact="${a}"${canImpact ? "" : " disabled"}>${esc(t(k))}</button>`).join("")}</span></div>
+${canImpact ? "" : `<div class="hint">${esc(t("staticImpact"))}</div>`}</div></div>`;
+  const probs = S.check.problems.filter(p => p.node === n.id);
+  if (probs.length) h += `<div class="pane"><h3>${esc(t("problems"))}</h3>${probs.map(problemItem).join("")}</div>`;
+  const out = g.edges.filter(e => e.source === n.id), inn = g.edges.filter(e => e.target === n.id);
+  if (out.length) h += `<div class="pane"><h3>${esc(t("outgoing"))} · ${out.length}</h3>${relItems(out, true)}</div>`;
+  if (inn.length) h += `<div class="pane"><h3>${esc(t("incoming"))} · ${inn.length}</h3>${relItems(inn, false)}</div>`;
+  if (n.labels && Object.keys(n.labels).length) h += `<div class="pane"><details><summary>${esc(t("labels"))} · ${Object.keys(n.labels).length}</summary><div class="labels">${Object.entries(n.labels).map(([k, v]) => `<code>${esc(k)}=${esc(v)}</code>`).join("")}</div></details></div>`;
+  return h;
+}
+function problemItem(p) {
+  return `<div class="problem"><div class="row"><span class="code">${esc(p.code.toUpperCase())}</span>${nodeLink(p.node, shortId(p.node))}</div><div>${esc(p.message)}</div>${p.fieldPath ? `<code class="hint">${esc(p.fieldPath)}</code>` : ""}</div>`;
+}
+function panelProblems() {
+  const c = S.check;
+  return `<div class="pane"><h3>${esc(t("problemsTitle"))} · ${c.problems.length}</h3>${c.problems.length ? c.problems.map(problemItem).join("") : `<p class="hint">${esc(t("noProblems"))}</p>`}
+${c.unverified ? `<div class="callout" style="margin-top:12px">${esc(t("unverifiedNote", c.unverified))}</div>` : ""}</div>`;
+}
+function panelImpact() {
+  const im = S.impact, tn = S.D.byId.get(im.target);
+  let h = `<div class="pane"><div class="kindline">${esc(t("impact"))} ${esc(t({ delete: "del", change: "change", unavailable: "unavailable" }[im.action]))}</div><div class="title">${esc(tn ? tn.kind + "/" + tn.name : im.target)}</div>`;
+  if (S.impactBusy) return h + `<div class="radar" style="margin:18px 0"></div></div>`;
+  if (im.error) return h + `<div class="callout warn">${esc(im.error)}</div></div>`;
+  const r = im.result, bySev = {};
+  for (const f of r.findings) (bySev[f.severity] = bySev[f.severity] || []).push(f);
+  h += `<div class="row">${["outage", "degraded", "action-required", "info"].filter(s => bySev[s]).map(s => `<span class="sevtag ${s}">${esc(sevLabel(s))} ${bySev[s].length}</span>`).join("")}</div></div>`;
+  h += `<div class="pane">${r.findings.length ? `<ul class="findings">${["outage", "degraded", "action-required", "info"].flatMap(s => bySev[s] || []).map(f => `<li class="finding ${f.severity}"><div class="row"><span class="sevtag ${f.severity}">${esc(sevLabel(f.severity))}</span>${nodeLink(f.node, shortId(f.node))}</div><div>${esc(f.reason)}</div>${f.path.length > 2 ? `<div class="path">${f.path.slice(1, -1).map(shortId).map(esc).join(" → ")} →</div>` : ""}</li>`).join("")}</ul>` : `<p class="hint">${esc(t("noImpact"))}</p>`}</div>`;
+  if (r.unanalyzed && r.unanalyzed.length) h += `<div class="pane"><h3>${esc(t("unanalyzed"))} · ${r.unanalyzed.length}</h3><div class="callout warn">${esc(t("unanalyzedHint"))}</div><ul class="hint">${r.unanalyzed.map(u => `<li>${esc(u)}</li>`).join("")}</ul></div>`;
+  h += `<div class="pane"><h3>${esc(t("limits"))}</h3><div class="callout">${r.limits.map(esc).join("<br>")}</div></div>`;
+  return h;
+}
+function renderPanel() {
+  const el = $("#panel");
+  let h;
+  if (S.level === "universe") h = panelUniverse();
+  else if (S.panel === "impact" && S.impact) h = panelImpact();
+  else if (S.panel === "problems" && S.check) h = panelProblems();
+  else if (S.selected && S.D && S.D.nodes.has(S.selected)) h = panelNode(S.D.nodes.get(S.selected));
+  else h = panelOverview();
+  el.innerHTML = h;
+  el.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => goto(b.dataset.goto));
+  el.querySelectorAll("[data-warp]").forEach(b => { b.onclick = () => warpInto(b.dataset.warp); b.onmouseenter = () => uniHover(b.dataset.warp); b.onmouseleave = () => uniHover(null); });
+  el.querySelectorAll("[data-impact]").forEach(b => b.onclick = () => runImpact(S.selected, b.dataset.impact));
+  const on = (id, f) => { const b = el.querySelector("#" + id); if (b) b.onclick = f; };
+  on("focusbtn", () => setFocus(S.selected));
+  on("expand", () => { const n = S.D.nodes.get(S.selected); S.expanded.add(n.owner); S.selected = null; rebuild(false); });
+  on("collapse", () => { const o = S.D.ownerOf.get(S.selected); S.expanded.delete(o); S.selected = "group:" + o; rebuild(false); });
+  on("copyid", e => { navigator.clipboard && navigator.clipboard.writeText(S.selected); e.target.textContent = t("copied"); });
+  renderHeader();
+}
+function renderAll() { renderHeader(); renderKPI(); renderSide(); renderGraph(); renderBars(); renderPanel(); renderOverlay(); }
+
+/* ---------- wiring ---------- */
+$("#home").onclick = () => enterUniverse();
+$("#ns").onchange = e => {
+  if (e.target.value === "__universe__") return enterUniverse();
+  if (S.mode !== "static") return enterGalaxy(e.target.value);
+  S.ns = e.target.value; S.orbitPos = null; S.selected = S.focus = S.impact = null; S.expanded.clear(); S.panel = "auto";
+  if (S.mode === "static") rebuild(true); else load(false);
+};
+document.querySelectorAll("[data-layout]").forEach(b => b.onclick = () => {
+  if (S.layout === b.dataset.layout) return;
+  S.layout = b.dataset.layout; localStorage.setItem("topo.layout", S.layout); rebuild(true);
+});
+$("#q").oninput = e => { S.query = e.target.value; renderGraph(); };
+$("#q").onkeydown = e => {
+  if (e.key === "Enter") {
+    const q = S.query.trim().toLowerCase(); if (!q) return;
+    const n = [...S.D.nodes.values()].find(n => (n.kind + "/" + n.name + " " + (n.namespace || "")).toLowerCase().includes(q));
+    if (n) { select(n.id); center(n.id); }
+  } else if (e.key === "Escape") { e.target.value = S.query = ""; renderGraph(); e.target.blur(); }
+};
+$("#problems").onclick = () => { if (S.level === "universe") { const g = S.uni && S.uni.galaxies.filter(x => x.problems).sort((a, b) => b.problems - a.problems)[0]; if (g) warpInto(g.namespace); return; } S.panel = S.panel === "problems" ? "auto" : "problems"; renderPanel(); };
+$("#refresh").onclick = () => S.level === "universe" ? loadUniverse(true) : load(true);
+$("#theme").onclick = () => { theme = theme === "dark" ? "light" : "dark"; localStorage.setItem("topo.theme", theme); renderHeader(); };
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = async () => {
+  lang = b.dataset.lang; localStorage.setItem("topo.lang", lang);
+  renderAll();
+  if (S.level === "universe") { loadUniverse(false); return; }
+  if (S.mode === "serve" && S.graph) { // server-side messages (problems, impact reasons) follow the language
+    const keep = S.impact && { target: S.impact.target, action: S.impact.action };
+    const p = new URLSearchParams({ namespace: S.ns, lang });
+    try { const j = await api("/api/v1/graph?" + p); S.check = j.check; S.graph.warnings = j.graph.warnings; } catch {}
+    if (keep) await runImpact(keep.target, keep.action); else renderAll();
+  }
+});
+$("#side").addEventListener("click", e => {
+  const k = e.target.closest("[data-kind]");
+  if (k) { S.hidden.has(k.dataset.kind) ? S.hidden.delete(k.dataset.kind) : S.hidden.add(k.dataset.kind); rebuild(true); }
+  if (e.target.closest("#showall")) { S.hidden.clear(); rebuild(true); }
+});
+$("#groupPods").onchange = e => { S.groupPods = e.target.checked; S.expanded.clear(); rebuild(true); };
+$("#oldRS").onchange = e => { S.oldRS = e.target.checked; rebuild(true); };
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input, select, textarea")) return;
+  if (e.key === "/") { e.preventDefault(); $("#q").focus(); }
+  else if (e.key === "Escape") {
+    if (S.impact) closeImpact();
+    else if (S.panel === "problems") { S.panel = "auto"; renderPanel(); }
+    else if (S.selected) select(null);
+    else if (S.focus) { S.focus = null; rebuild(true); }
+    else if (S.level === "galaxy" && S.mode === "serve") enterUniverse(); // Esc climbs back out to the universe
+  } else if (e.key === "f" || e.key === "F") S.level === "universe" ? fitUniverse() : fit();
+});
+// keep the auto-fit until the user takes over the view: the canvas settles its size only
+// after the KPI strip renders, and on window resizes
+new ResizeObserver(() => { if (S.userView) return; if (S.level === "universe") fitUniverse(); else if (S.D) fit(); }).observe($("#canvas"));
+
+renderAll();
+startLoop();
+loadNamespaces();
+if (S.level === "universe") loadUniverse(false); else load(false);
+</script>
+</body>
+</html>

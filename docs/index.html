@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>kubectl-topo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="See why Kubernetes resources are connected and what breaks before you change them. Read-only, one binary.">
+<link rel="icon" type="image/svg+xml" href="images/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;600;800&display=swap">
+<style>
+/* Layout: one long night sky. A narrow reading column, screenshots framed like viewport glass,
+   the zoom ladder as the spine. The single loud colour is the amber of the cluster core. */
+:root {
+  color-scheme: dark;
+  --void: #05070f;
+  --deep: #0a1124;
+  --panel: #101a33;
+  --line: rgba(160, 190, 255, .16);
+  --star: #eef3ff;
+  --dust: #9fb0d3;
+  --faint: #66779c;
+  --nebula: #7fb0ff;
+  --core: #ffcf7a;
+  --alarm: #ff7b7b;
+  --ok: #3ddc84;
+  --display: "Sora", "Noto Sans KR", system-ui, sans-serif;
+  --body: "Inter", "Noto Sans KR", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--void); color: var(--star); font: 16px/1.65 var(--body); -webkit-font-smoothing: antialiased; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.wrap { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+a { color: var(--nebula); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--core); outline-offset: 3px; border-radius: 6px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -.02em; line-height: 1.15; }
+code, pre { font-family: var(--mono); }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--core); }
+
+/* top bar */
+.bar { display: flex; align-items: center; gap: 16px; padding-block: 18px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 800 17px var(--display); color: var(--star); text-decoration: none; }
+.brand img { width: 30px; height: 30px; }
+.bar nav { margin-left: auto; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.bar nav a { color: var(--dust); text-decoration: none; font-size: 14px; }
+.bar nav a:hover { color: var(--star); }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.lang button { background: transparent; color: var(--dust); border: 0; padding: 5px 11px; font: 600 12px var(--body); cursor: pointer; }
+.lang button[aria-pressed="true"] { background: rgba(127, 176, 255, .16); color: var(--star); }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; padding-block: 48px 24px; }
+.hero h1 { font-size: clamp(36px, 6vw, 68px); line-height: 1.04; font-weight: 800; }
+.hero h1 em { font-style: normal; color: var(--core); }
+.hero .lede { font-size: clamp(17px, 2vw, 20px); color: var(--dust); max-width: 60ch; margin: 18px 0 0; }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; align-items: center; }
+.cmd { display: inline-flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 10px 10px 16px; max-width: 100%; min-width: 0; }
+.cmd code { font-size: 14px; color: var(--star); white-space: nowrap; overflow-x: auto; min-width: 0; }
+.cmd code::before { content: "$ "; color: var(--faint); }
+.copy { background: rgba(255, 207, 122, .14); color: var(--core); border: 1px solid rgba(255, 207, 122, .4); border-radius: 8px; padding: 6px 10px; font: 600 12px var(--body); cursor: pointer; white-space: nowrap; }
+.copy:hover { background: rgba(255, 207, 122, .24); }
+.ghost { color: var(--dust); text-decoration: none; font-size: 14px; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+.viewport { position: relative; border-radius: 18px; padding: 6px; background: linear-gradient(160deg, rgba(127, 176, 255, .35), rgba(255, 207, 122, .18) 60%, rgba(127, 176, 255, .1)); box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 120px rgba(127, 176, 255, .12); }
+.viewport img { display: block; width: 100%; height: auto; border-radius: 13px; }
+.viewport figcaption { position: absolute; left: 18px; bottom: 16px; font: 600 12px var(--mono); color: var(--star); background: rgba(5, 7, 15, .78); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; max-width: calc(100% - 36px); }
+
+/* sections */
+section { padding-block: 64px; }
+.head { display: grid; gap: 12px; max-width: 70ch; margin-bottom: 32px; }
+.head h2 { font-size: clamp(26px, 3.6vw, 40px); }
+.head p { color: var(--dust); margin: 0; }
+
+/* zoom ladder: a real sequence, so it is numbered */
+.ladder { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; counter-reset: lvl; }
+.ladder li { position: relative; background: linear-gradient(180deg, var(--deep), rgba(10, 17, 36, .55)); border: 1px solid var(--line); border-radius: 16px; padding: 20px 18px 18px; counter-increment: lvl; min-width: 0; }
+.ladder li::before { content: "0" counter(lvl); font: 600 12px var(--mono); color: var(--faint); }
+.ladder .k8s { display: block; font: 600 13px var(--mono); color: var(--nebula); margin-top: 10px; }
+.ladder h3 { font-size: 22px; margin-top: 2px; }
+.ladder p { color: var(--dust); font-size: 14px; margin: 8px 0 0; }
+.ladder .glyph { height: 56px; margin-top: 14px; display: block; }
+.ladder li + li::after { content: ""; position: absolute; left: -14px; top: 50%; width: 14px; height: 1px; background: linear-gradient(90deg, var(--line), var(--core)); }
+
+/* pillars */
+.pillar { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 36px; align-items: center; padding-block: 28px; border-top: 1px solid var(--line); }
+.pillar:first-of-type { border-top: 0; }
+.pillar.flip { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+.pillar.flip .txt { order: 2; }
+.pillar h3 { font-size: clamp(22px, 2.6vw, 30px); }
+.pillar .txt p { color: var(--dust); margin: 12px 0 0; max-width: 56ch; }
+.pillar .txt ul { color: var(--dust); padding-left: 18px; margin: 12px 0 0; }
+.pillar .txt li { margin: 4px 0; }
+pre.term { margin: 0; background: #070b18; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; font-size: 12.5px; line-height: 1.7; color: var(--dust); overflow-x: auto; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03); }
+pre.term .p { color: var(--faint); }
+pre.term .c { color: var(--star); }
+pre.term .k { color: var(--nebula); }
+pre.term .o { color: var(--alarm); font-weight: 600; }
+pre.term .d { color: #ffb86b; font-weight: 600; }
+pre.term .g { color: var(--ok); }
+pre.term .y { color: var(--core); }
+.shot { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+.shot img { display: block; width: 100%; height: auto; }
+
+/* safety */
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.fact { border: 1px solid var(--line); border-radius: 14px; padding: 18px; background: rgba(10, 17, 36, .6); min-width: 0; }
+.fact b { display: block; font: 700 16px var(--display); }
+.fact span { color: var(--dust); font-size: 14px; }
+
+/* quick start */
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.step { min-width: 0; }
+.step h3 { font-size: 16px; margin-bottom: 10px; color: var(--star); }
+
+footer { padding-block: 48px 64px; border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; display: flex; gap: 18px; flex-wrap: wrap; justify-content: space-between; }
+footer a { color: var(--dust); }
+
+@media (max-width: 900px) {
+  .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ladder li + li::after { display: none; }
+  .pillar, .pillar.flip { grid-template-columns: minmax(0, 1fr); }
+  .pillar.flip .txt { order: 0; }
+}
+@media (max-width: 520px) {
+  .ladder { grid-template-columns: minmax(0, 1fr); }
+  .bar nav a { display: none; }
+  .viewport figcaption { position: static; display: block; margin-top: 8px; }
+}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="bar">
+    <a class="brand" href="#top"><img src="images/logo.svg" alt="">kubectl-topo</a>
+    <nav>
+      <a href="#zoom" data-i18n="navZoom">How it reads</a>
+      <a href="#why" data-i18n="navWhy">Why</a>
+      <a href="#start" data-i18n="navStart">Get started</a>
+      <a href="https://github.com/spro1/k8s-topology-viewer">GitHub</a>
+      <span class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="ko" aria-pressed="false">한국어</button></span>
+    </nav>
+  </header>
+
+  <main id="top">
+    <div class="hero">
+      <div>
+        <div class="eyebrow" data-i18n="eyebrow">Kubernetes topology · read-only</div>
+        <h1 style="margin-top:14px" data-i18n-html="h1">See <em>why</em> things are connected, and what breaks before you change them.</h1>
+        <p class="lede" data-i18n="lede">kubectl-topo turns a cluster into a universe you can reason about. Every link shows the field it came from, every change can be dry-run for impact, and broken references fail your CI before they fail production.</p>
+        <div class="ctas">
+          <div class="cmd"><code id="install">kubectl topo serve -f examples/demo/ --open</code><button class="copy" type="button" data-copy="install" data-i18n="copy">Copy</button></div>
+          <a class="ghost" href="#start" data-i18n="ctaInstall">Install guide ↓</a>
+        </div>
+      </div>
+      <figure class="viewport" style="margin:0">
+        <img src="images/universe.jpg" width="1483" height="812" alt="The universe view: five namespaces drawn as galaxies around a core of three cluster Nodes; two galaxies glow red because they contain problems." data-i18n-alt="altUniverse">
+        <figcaption data-i18n="capUniverse">Universe view · 5 namespaces, 3 Nodes, 3 problems (demo cluster)</figcaption>
+      </figure>
+    </div>
+
+    <section id="zoom">
+      <div class="head">
+        <div class="eyebrow" data-i18n="zoomEyebrow">Four zoom levels</div>
+        <h2 data-i18n="zoomTitle">From the whole cluster down to one field</h2>
+        <p data-i18n="zoomLede">The layout follows the Kubernetes hierarchy, so zooming in is the same as narrowing the question.</p>
+      </div>
+      <ol class="ladder">
+        <li><span class="k8s">Cluster</span><h3 data-i18n="l1t">Universe</h3><p data-i18n="l1p">Nodes form the core. Every namespace is a galaxy around it.</p>
+          <svg class="glyph" viewBox="0 0 120 56" aria-hidden="true"><circle cx="60" cy="28" r="10" fill="#ffcf7a" opacity=".25"/><circle cx="60" cy="28" r="3.5" fill="#fff"/><circle cx="22" cy="18" r="6" fill="#7fb0ff" opacity=".6"/><circle cx="98" cy="36" r="7" fill="#ff7b7b" opacity=".6"/><circle cx="86" cy="12" r="4" fill="#7fb0ff" opacity=".6"/><circle cx="30" cy="44" r="5" fill="#b9a8ff" opacity=".6"/></svg></li>
+        <li><span class="k8s">Namespace</span><h3 data-i18n="l2t">Galaxy</h3><p data-i18n="l2p">Size is the number of resources, colour is health. Cross-namespace references are routes.</p>
+          <svg class="glyph" viewBox="0 0 120 56" aria-hidden="true"><g fill="#9fc6ff"><circle cx="60" cy="28" r="5" fill="#fff"/><circle cx="70" cy="22" r="1.6"/><circle cx="78" cy="26" r="1.4"/><circle cx="84" cy="33" r="1.2"/><circle cx="50" cy="34" r="1.6"/><circle cx="42" cy="30" r="1.4"/><circle cx="36" cy="23" r="1.2"/><circle cx="66" cy="38" r="1.2"/><circle cx="54" cy="18" r="1.2"/></g></svg></li>
+        <li><span class="k8s">Application</span><h3 data-i18n="l3t">Solar system</h3><p data-i18n="l3p">The workload is the sun; its Service, ReplicaSet, Pods and ConfigMaps orbit it.</p>
+          <svg class="glyph" viewBox="0 0 120 56" aria-hidden="true"><circle cx="60" cy="28" r="20" fill="none" stroke="rgba(160,190,255,.3)" stroke-dasharray="2 4"/><circle cx="60" cy="28" r="7" fill="#9887ef"/><circle cx="40" cy="28" r="4" fill="#338ced"/><circle cx="76" cy="16" r="4" fill="#00a888"/><circle cx="74" cy="42" r="3.5" fill="#d28e05"/></svg></li>
+        <li><span class="k8s">Resource</span><h3 data-i18n="l4t">Evidence</h3><p data-i18n="l4p">Each link names its field, e.g. <code>envFrom[0].configMapRef</code>.</p>
+          <svg class="glyph" viewBox="0 0 120 56" aria-hidden="true"><path d="M44 12l10 4.8v11.4L44 33l-10-4.8V16.8z" fill="#9887ef"/><path d="M84 22l7 3.4v8L84 37l-7-3.6v-8z" fill="#d28e05"/><path d="M56 23H74" stroke="#7fb0ff" stroke-width="1.6"/><path d="M71 20l4 3-4 3" fill="none" stroke="#7fb0ff" stroke-width="1.6"/></svg></li>
+      </ol>
+    </section>
+
+    <section id="why">
+      <div class="head">
+        <div class="eyebrow" data-i18n="whyEyebrow">What other graphs leave out</div>
+        <h2 data-i18n="whyTitle">Evidence, impact and automation</h2>
+      </div>
+
+      <div class="pillar">
+        <div class="txt">
+          <h3 data-i18n="p1t">Every edge carries its evidence</h3>
+          <p data-i18n="p1p">A relationship is only as useful as the reason behind it. kubectl-topo records the field path, whether the link is exact or computed from a selector, and whether the target exists, is missing, or could not be checked.</p>
+          <ul><li data-i18n="p1a">Missing targets are <b>dangling</b>; missing permissions are <b>forbidden</b>, never "broken".</li><li data-i18n="p1b">Gateway API references are checked against ReferenceGrant.</li></ul>
+        </div>
+<pre class="term"><span class="p">$ kubectl topo scan -f examples/demo/ -o json   # one of the edges</span>
+{
+  <span class="k">"source"</span>: <span class="c">"apps/Deployment/storefront/web"</span>,
+  <span class="k">"target"</span>: <span class="c">"core/ConfigMap/storefront/web-config"</span>,
+  <span class="k">"relation"</span>: <span class="y">"REFERENCES"</span>,
+  <span class="k">"confidence"</span>: <span class="c">"exact"</span>,
+  <span class="k">"state"</span>: <span class="g">"resolved"</span>,
+  <span class="k">"evidence"</span>: [{ <span class="k">"type"</span>: <span class="c">"envFrom"</span>,
+    <span class="k">"fieldPath"</span>: <span class="c">"spec.template.spec.containers[0].envFrom[0].configMapRef"</span> }]
+}</pre>
+      </div>
+
+      <div class="pillar flip">
+        <div class="txt">
+          <h3 data-i18n="p2t">Dry-run a change before you make it</h3>
+          <p data-i18n="p2p">Ask what happens if a resource is deleted, changed or becomes unavailable. You get affected resources with severity, the reason and the path. Endpoint quorum, PodDisruptionBudgets and PV reclaim policies are part of the answer.</p>
+          <ul><li data-i18n="p2a">Dependents without a rule are listed as <b>not analyzed</b>, never as safe.</li><li data-i18n="p2b">One click in the browser frames the blast radius.</li></ul>
+        </div>
+        <figure class="shot" style="margin:0"><img src="images/impact.jpg" width="1483" height="812" loading="lazy" alt="Impact of deleting Deployment web: Service web goes to outage, Ingress shop and HTTPRoute api degrade, the PodDisruptionBudget blocks drains." data-i18n-alt="altImpact"></figure>
+      </div>
+
+      <div class="pillar">
+        <div class="txt">
+          <h3 data-i18n="p3t">Catch broken references in CI</h3>
+          <p data-i18n="p3p"><code>check</code> runs against a live cluster or against manifests before they are applied, and exits 1 when it finds a problem.</p>
+          <ul><li data-i18n="p3a">Missing ConfigMaps, Secrets, Services, IngressClasses, ServiceAccounts.</li><li data-i18n="p3b">Services with no ready endpoints; cross-namespace routes without a grant.</li></ul>
+        </div>
+<pre class="term"><span class="p">$ kubectl topo check -f examples/demo/</span>
+<span class="o">DANGLING</span>       Deployment/checkout/payments  REFERENCES ConfigMap/payments-rules is missing  [spec.template.spec.volumes[0].configMap]
+<span class="o">NOT-PERMITTED</span>  HTTPRoute/edge-gateway/api  ROUTES_TO Service/catalog: no ReferenceGrant in catalog allows this reference  [spec.rules[0].backendRefs[1]]
+<span class="d">NO-ENDPOINTS</span>   Service/checkout/payments  0/2 endpoints ready
+3 problem(s), 3 reference(s) not verified (no permission or not collected)
+<span class="p">$ echo $?</span>
+<span class="c">1</span></pre>
+      </div>
+    </section>
+
+    <section id="safe">
+      <div class="head">
+        <div class="eyebrow" data-i18n="safeEyebrow">Safe to point at production</div>
+        <h2 data-i18n="safeTitle">It only looks</h2>
+      </div>
+      <div class="facts">
+        <div class="fact"><b data-i18n="f1t">Read-only</b><span data-i18n="f1p">list requests only, identified by its User-Agent. The provided role has no write verbs.</span></div>
+        <div class="fact"><b data-i18n="f2t">No Secret access needed</b><span data-i18n="f2p">Secret references are verified only on request, from metadata, never data.</span></div>
+        <div class="fact"><b data-i18n="f3t">Stays on your machine</b><span data-i18n="f3p">The web UI binds to 127.0.0.1, rejects foreign hosts and loads nothing from the internet.</span></div>
+        <div class="fact"><b data-i18n="f4t">No known vulnerabilities</b><span data-i18n="f4p">govulncheck gates every change and runs weekly; one static binary, no runtime dependencies.</span></div>
+      </div>
+    </section>
+
+    <section id="start">
+      <div class="head">
+        <div class="eyebrow" data-i18n="startEyebrow">Get started</div>
+        <h2 data-i18n="startTitle">Two minutes to your first universe</h2>
+        <p data-i18n="startLede">Go 1.27.4 or newer. No cluster yet? The repository ships a fictional demo cluster.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><h3 data-i18n="s1">Install</h3>
+<pre class="term"><span class="p">$</span> <span class="c">git clone https://github.com/spro1/k8s-topology-viewer.git</span>
+<span class="p">$</span> <span class="c">cd k8s-topology-viewer && make install</span>
+<span class="p">$</span> <span class="c">kubectl topo version</span></pre></div>
+        <div class="step"><h3 data-i18n="s2">Explore</h3>
+<pre class="term"><span class="p">$</span> <span class="c">kubectl topo serve --open</span>          <span class="p"># your cluster</span>
+<span class="p">$</span> <span class="c">kubectl topo serve -f examples/demo/</span> <span class="p"># demo</span>
+<span class="p">$</span> <span class="c">kubectl topo impact deploy/web -n storefront \
+    --action delete -f examples/demo/</span></pre></div>
+        <div class="step"><h3 data-i18n="s3">Guard CI</h3>
+<pre class="term"><span class="k">- name:</span> <span class="c">Check Kubernetes manifests</span>
+  <span class="k">run:</span> <span class="c">kubectl-topo check -f deploy/</span>
+<span class="p"># exits 1 on broken references</span></pre></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span data-i18n="foot">kubectl-topo · English and 한국어 in the CLI and the app (--lang ko). Screenshots use the fictional demo cluster.</span>
+    <span><a href="https://github.com/spro1/k8s-topology-viewer/blob/main/README.md">README</a> · <a href="https://github.com/spro1/k8s-topology-viewer/blob/main/docs/architecture.md" data-i18n="docs">Architecture</a> · <a href="https://github.com/spro1/k8s-topology-viewer/blob/main/docs/security.md" data-i18n="sec">Security</a></span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* starfield: twinkle with a little scroll parallax; static under reduced motion */
+(() => {
+  const cv = document.getElementById("sky"), ctx = cv.getContext("2d");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const stars = Array.from({ length: 260 }, () => ({ x: rnd(), y: rnd(), r: .3 + rnd() * 1.3, z: .2 + rnd(), p: rnd() * 6.3, s: .5 + rnd() * 1.4, c: ["#ffffff", "#cfe2ff", "#e6dcff", "#ffe9c2"][Math.floor(rnd() * 4)] }));
+  const draw = t => {
+    const w = innerWidth, h = innerHeight, d = devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
+    const g = ctx.createRadialGradient(w * .7, h * .15, 0, w * .7, h * .15, w * .7);
+    g.addColorStop(0, "rgba(127,176,255,.10)"); g.addColorStop(1, "rgba(127,176,255,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    const sy = scrollY * .05;
+    for (const s of stars) {
+      const y = ((s.y * h - sy * s.z) % h + h) % h;
+      ctx.globalAlpha = still ? .7 : .35 + .65 * (.5 + .5 * Math.sin(t / 1000 * s.s + s.p));
+      ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(s.x * w, y, s.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (!still) requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+  if (still) { addEventListener("resize", () => draw(0)); addEventListener("scroll", () => draw(0), { passive: true }); }
+})();
+
+/* copy the command; fall back to selecting it */
+document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+  const el = document.getElementById(b.dataset.copy), label = b.textContent;
+  try { await navigator.clipboard.writeText(el.textContent); b.textContent = T[lang].copied; }
+  catch { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = T[lang].selected; }
+  setTimeout(() => (b.textContent = label), 1600);
+}));
+
+/* English by default; Korean on request, remembered per browser */
+const T = {
+  en: { copied: "Copied", selected: "Selected" },
+  ko: {
+    copied: "복사됨", selected: "선택됨",
+    navZoom: "보는 방법", navWhy: "특징", navStart: "시작하기",
+    eyebrow: "쿠버네티스 토폴로지 · 읽기 전용",
+    h1: "리소스가 <em>왜</em> 연결됐는지 보고, 바꾸기 전에 무엇이 깨지는지 확인하세요.",
+    lede: "kubectl-topo는 클러스터를 하나의 우주로 그려 줍니다. 모든 연결에는 그 근거가 된 필드가 붙고, 변경은 미리 영향을 시험해 볼 수 있으며, 깨진 참조는 운영 환경보다 CI에서 먼저 걸러집니다.",
+    copy: "복사", ctaInstall: "설치 안내 ↓",
+    capUniverse: "우주 화면 · 네임스페이스 5개, 노드 3개, 문제 3건 (데모 클러스터)",
+    altUniverse: "우주 화면: 네임스페이스 5개가 노드 3개로 이루어진 코어 주위에 은하로 그려지고, 문제가 있는 은하 2개가 빨갛게 빛납니다.",
+    zoomEyebrow: "네 단계 확대", zoomTitle: "클러스터 전체에서 필드 하나까지", zoomLede: "화면 구성이 쿠버네티스 계층을 그대로 따르므로, 확대하는 것이 곧 질문을 좁히는 것입니다.",
+    l1t: "우주", l1p: "노드가 코어를 이루고, 네임스페이스마다 그 주위의 은하가 됩니다.",
+    l2t: "은하", l2p: "크기는 리소스 수, 색은 상태입니다. 네임스페이스를 넘는 참조는 항로가 됩니다.",
+    l3t: "태양계", l3p: "워크로드가 태양이고, Service·ReplicaSet·Pod·ConfigMap이 그 궤도를 돕니다.",
+    l4t: "근거", l4p: "모든 연결에 필드가 붙습니다. 예: <code>envFrom[0].configMapRef</code>",
+    whyEyebrow: "다른 그래프에 없는 것", whyTitle: "근거, 영향, 자동화",
+    p1t: "모든 연결에 근거가 있습니다", p1p: "관계는 그 이유를 알 때 쓸모가 있습니다. kubectl-topo는 필드 경로, 이름으로 지정된 정확한 참조인지 selector로 계산한 것인지, 대상이 있는지·없는지·확인하지 못했는지를 함께 기록합니다.",
+    p1a: "대상이 없으면 <b>dangling</b>, 권한이 없으면 <b>forbidden</b>입니다. 둘을 \"깨짐\"으로 섞지 않습니다.", p1b: "Gateway API 참조는 ReferenceGrant까지 확인합니다.",
+    p2t: "바꾸기 전에 미리 시험해 보세요", p2p: "리소스가 삭제·변경·중단되면 어떻게 되는지 묻습니다. 영향받는 리소스를 심각도, 이유, 경로와 함께 보여 주고, 엔드포인트 정족수, PodDisruptionBudget, PV 회수 정책까지 반영합니다.",
+    p2a: "규칙이 없는 의존 리소스는 안전한 것이 아니라 <b>분석하지 않음</b>으로 표시합니다.", p2b: "브라우저에서는 클릭 한 번으로 영향 범위를 보여 줍니다.",
+    altImpact: "Deployment web 삭제의 영향: Service web은 중단, Ingress shop과 HTTPRoute api는 저하, PodDisruptionBudget은 drain을 막습니다.",
+    p3t: "깨진 참조를 CI에서 잡으세요", p3p: "<code>check</code>는 실제 클러스터에도, 적용 전 매니페스트에도 동작하며 문제가 있으면 exit 1을 돌려줍니다.",
+    p3a: "없는 ConfigMap, Secret, Service, IngressClass, ServiceAccount.", p3b: "ready 엔드포인트가 없는 Service, ReferenceGrant 없는 네임스페이스 간 라우트.",
+    safeEyebrow: "운영 클러스터에 써도 안전합니다", safeTitle: "보기만 합니다",
+    f1t: "읽기 전용", f1p: "list 요청만 보내고 User-Agent로 식별됩니다. 제공하는 역할에는 쓰기 권한이 없습니다.",
+    f2t: "Secret 권한 불필요", f2p: "Secret 참조는 요청할 때만 메타데이터로 확인하며, 데이터는 절대 읽지 않습니다.",
+    f3t: "내 컴퓨터 밖으로 나가지 않음", f3p: "웹 UI는 127.0.0.1에서만 열리고, 외부 호스트를 거부하며, 인터넷에서 아무것도 불러오지 않습니다.",
+    f4t: "알려진 취약점 없음", f4p: "모든 변경과 매주 govulncheck로 검사합니다. 실행 의존성 없는 정적 바이너리 하나입니다.",
+    startEyebrow: "시작하기", startTitle: "2분이면 첫 우주를 봅니다", startLede: "Go 1.27.4 이상이 필요합니다. 클러스터가 없다면 저장소에 포함된 가상의 데모 클러스터로 시작하세요.",
+    s1: "설치", s2: "둘러보기", s3: "CI에 넣기",
+    foot: "kubectl-topo · CLI와 앱 모두 English와 한국어 지원 (--lang ko). 스크린샷은 가상의 데모 클러스터입니다.",
+    docs: "아키텍처", sec: "보안",
+  },
+};
+const orig = new Map();
+document.querySelectorAll("[data-i18n],[data-i18n-html],[data-i18n-alt]").forEach(el => orig.set(el, { html: el.innerHTML, alt: el.dataset.i18nAlt ? el.alt : null }));
+let lang = "en";
+function setLang(l) {
+  lang = T[l] ? l : "en";
+  document.documentElement.lang = lang;
+  orig.forEach((o, el) => {
+    const d = T[lang];
+    const key = el.dataset.i18n || el.dataset.i18nHtml; // translations are this page's own strings, so markup is trusted
+    if (key) el.innerHTML = lang === "en" ? o.html : (d[key] ?? o.html);
+    if (el.dataset.i18nAlt) el.alt = lang === "en" ? o.alt : (d[el.dataset.i18nAlt] ?? o.alt);
+  });
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  try { localStorage.setItem("topo.site.lang", lang); } catch {}
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+try { const saved = localStorage.getItem("topo.site.lang"); if (saved === "ko") setLang("ko"); } catch {}
+</script>
+</body>
+</html>

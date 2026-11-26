@@ -1,0 +1,12 @@
+apiVersion: v2
+name: kubectl-topo
+description: Read-only Kubernetes topology viewer (universe, impact analysis, broken-reference checks), reachable only through kubectl port-forward.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.27.0-0"
+home: https://github.com/spro1/k8s-topology-viewer
+keywords: [kubernetes, topology, impact-analysis, read-only]
+sources: [https://github.com/spro1/k8s-topology-viewer]
+annotations:
+  artifacthub.io/license: Apache-2.0

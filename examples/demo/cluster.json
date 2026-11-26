@@ -1,0 +1,2223 @@
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "apiVersion": "v1",
+   "kind": "Node",
+   "metadata": {
+    "name": "node-a"
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Node",
+   "metadata": {
+    "name": "node-b"
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Node",
+   "metadata": {
+    "name": "node-c"
+   }
+  },
+  {
+   "apiVersion": "storage.k8s.io/v1",
+   "kind": "StorageClass",
+   "metadata": {
+    "name": "fast-ssd"
+   }
+  },
+  {
+   "apiVersion": "networking.k8s.io/v1",
+   "kind": "IngressClass",
+   "metadata": {
+    "name": "edge"
+   }
+  },
+  {
+   "apiVersion": "gateway.networking.k8s.io/v1",
+   "kind": "GatewayClass",
+   "metadata": {
+    "name": "edge-gw"
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "ConfigMap",
+   "metadata": {
+    "name": "web-config",
+    "namespace": "storefront"
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "ConfigMap",
+   "metadata": {
+    "name": "feature-flags",
+    "namespace": "storefront"
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "ServiceAccount",
+   "metadata": {
+    "name": "web",
+    "namespace": "storefront"
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "Deployment",
+   "metadata": {
+    "name": "web",
+    "namespace": "storefront",
+    "labels": {
+     "app": "web"
+    },
+    "uid": "uid-storefront-web"
+   },
+   "spec": {
+    "replicas": 3,
+    "selector": {
+     "matchLabels": {
+      "app": "web"
+     }
+    },
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "web"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "web",
+        "image": "example.com/web:1.0",
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "web-config"
+          }
+         },
+         {
+          "configMapRef": {
+           "name": "feature-flags"
+          }
+         }
+        ],
+        "env": [
+         {
+          "name": "TOKEN",
+          "valueFrom": {
+           "secretKeyRef": {
+            "name": "web-session",
+            "key": "token"
+           }
+          }
+         }
+        ]
+       }
+      ],
+      "serviceAccountName": "web"
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 3
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "ReplicaSet",
+   "metadata": {
+    "name": "web-7c9d8",
+    "namespace": "storefront",
+    "labels": {
+     "app": "web"
+    },
+    "uid": "uid-storefront-web-rs",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "name": "web",
+      "uid": "uid-storefront-web",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "replicas": 3,
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "web"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "web",
+        "image": "example.com/web:1.0",
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "web-config"
+          }
+         },
+         {
+          "configMapRef": {
+           "name": "feature-flags"
+          }
+         }
+        ],
+        "env": [
+         {
+          "name": "TOKEN",
+          "valueFrom": {
+           "secretKeyRef": {
+            "name": "web-session",
+            "key": "token"
+           }
+          }
+         }
+        ]
+       }
+      ],
+      "serviceAccountName": "web"
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 3
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "web-7c9d8-0x0",
+    "namespace": "storefront",
+    "labels": {
+     "app": "web"
+    },
+    "uid": "uid-storefront-web-p0",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "web-7c9d8",
+      "uid": "uid-storefront-web-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-a",
+    "containers": [
+     {
+      "name": "web",
+      "image": "example.com/web:1.0",
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "web-config"
+        }
+       },
+       {
+        "configMapRef": {
+         "name": "feature-flags"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "TOKEN",
+        "valueFrom": {
+         "secretKeyRef": {
+          "name": "web-session",
+          "key": "token"
+         }
+        }
+       }
+      ]
+     }
+    ],
+    "serviceAccountName": "web"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "web-7c9d8-1x0",
+    "namespace": "storefront",
+    "labels": {
+     "app": "web"
+    },
+    "uid": "uid-storefront-web-p1",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "web-7c9d8",
+      "uid": "uid-storefront-web-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-b",
+    "containers": [
+     {
+      "name": "web",
+      "image": "example.com/web:1.0",
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "web-config"
+        }
+       },
+       {
+        "configMapRef": {
+         "name": "feature-flags"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "TOKEN",
+        "valueFrom": {
+         "secretKeyRef": {
+          "name": "web-session",
+          "key": "token"
+         }
+        }
+       }
+      ]
+     }
+    ],
+    "serviceAccountName": "web"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "web-7c9d8-2x0",
+    "namespace": "storefront",
+    "labels": {
+     "app": "web"
+    },
+    "uid": "uid-storefront-web-p2",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "web-7c9d8",
+      "uid": "uid-storefront-web-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-c",
+    "containers": [
+     {
+      "name": "web",
+      "image": "example.com/web:1.0",
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "web-config"
+        }
+       },
+       {
+        "configMapRef": {
+         "name": "feature-flags"
+        }
+       }
+      ],
+      "env": [
+       {
+        "name": "TOKEN",
+        "valueFrom": {
+         "secretKeyRef": {
+          "name": "web-session",
+          "key": "token"
+         }
+        }
+       }
+      ]
+     }
+    ],
+    "serviceAccountName": "web"
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Service",
+   "metadata": {
+    "name": "web",
+    "namespace": "storefront"
+   },
+   "spec": {
+    "selector": {
+     "app": "web"
+    },
+    "ports": [
+     {
+      "port": 80
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "Deployment",
+   "metadata": {
+    "name": "search",
+    "namespace": "storefront",
+    "labels": {
+     "app": "search"
+    },
+    "uid": "uid-storefront-search"
+   },
+   "spec": {
+    "replicas": 2,
+    "selector": {
+     "matchLabels": {
+      "app": "search"
+     }
+    },
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "search"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "search",
+        "image": "example.com/search:1.0",
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "feature-flags"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 2
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "ReplicaSet",
+   "metadata": {
+    "name": "search-7c9d8",
+    "namespace": "storefront",
+    "labels": {
+     "app": "search"
+    },
+    "uid": "uid-storefront-search-rs",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "name": "search",
+      "uid": "uid-storefront-search",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "replicas": 2,
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "search"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "search",
+        "image": "example.com/search:1.0",
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "feature-flags"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 2
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "search-7c9d8-0x1",
+    "namespace": "storefront",
+    "labels": {
+     "app": "search"
+    },
+    "uid": "uid-storefront-search-p0",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "search-7c9d8",
+      "uid": "uid-storefront-search-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-b",
+    "containers": [
+     {
+      "name": "search",
+      "image": "example.com/search:1.0",
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "feature-flags"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "search-7c9d8-1x1",
+    "namespace": "storefront",
+    "labels": {
+     "app": "search"
+    },
+    "uid": "uid-storefront-search-p1",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "search-7c9d8",
+      "uid": "uid-storefront-search-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-c",
+    "containers": [
+     {
+      "name": "search",
+      "image": "example.com/search:1.0",
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "feature-flags"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Service",
+   "metadata": {
+    "name": "search",
+    "namespace": "storefront"
+   },
+   "spec": {
+    "selector": {
+     "app": "search"
+    },
+    "ports": [
+     {
+      "port": 80
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "networking.k8s.io/v1",
+   "kind": "Ingress",
+   "metadata": {
+    "name": "shop",
+    "namespace": "storefront"
+   },
+   "spec": {
+    "ingressClassName": "edge",
+    "tls": [
+     {
+      "secretName": "shop-tls"
+     }
+    ],
+    "rules": [
+     {
+      "host": "shop.example.com",
+      "http": {
+       "paths": [
+        {
+         "path": "/",
+         "pathType": "Prefix",
+         "backend": {
+          "service": {
+           "name": "web",
+           "port": {
+            "number": 80
+           }
+          }
+         }
+        },
+        {
+         "path": "/search",
+         "pathType": "Prefix",
+         "backend": {
+          "service": {
+           "name": "search",
+           "port": {
+            "number": 80
+           }
+          }
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "autoscaling/v2",
+   "kind": "HorizontalPodAutoscaler",
+   "metadata": {
+    "name": "web",
+    "namespace": "storefront"
+   },
+   "spec": {
+    "scaleTargetRef": {
+     "apiVersion": "apps/v1",
+     "kind": "Deployment",
+     "name": "web"
+    },
+    "maxReplicas": 6
+   }
+  },
+  {
+   "apiVersion": "policy/v1",
+   "kind": "PodDisruptionBudget",
+   "metadata": {
+    "name": "web",
+    "namespace": "storefront"
+   },
+   "spec": {
+    "selector": {
+     "matchLabels": {
+      "app": "web"
+     }
+    }
+   },
+   "status": {
+    "disruptionsAllowed": 1
+   }
+  },
+  {
+   "apiVersion": "gateway.networking.k8s.io/v1beta1",
+   "kind": "ReferenceGrant",
+   "metadata": {
+    "name": "from-edge",
+    "namespace": "storefront"
+   },
+   "spec": {
+    "from": [
+     {
+      "group": "gateway.networking.k8s.io",
+      "kind": "HTTPRoute",
+      "namespace": "edge-gateway"
+     }
+    ],
+    "to": [
+     {
+      "group": "",
+      "kind": "Service"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "ConfigMap",
+   "metadata": {
+    "name": "checkout-config",
+    "namespace": "checkout"
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "Deployment",
+   "metadata": {
+    "name": "checkout",
+    "namespace": "checkout",
+    "labels": {
+     "app": "checkout"
+    },
+    "uid": "uid-checkout-checkout"
+   },
+   "spec": {
+    "replicas": 2,
+    "selector": {
+     "matchLabels": {
+      "app": "checkout"
+     }
+    },
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "checkout"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "checkout",
+        "image": "example.com/checkout:1.0",
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "checkout-config"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 2
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "ReplicaSet",
+   "metadata": {
+    "name": "checkout-7c9d8",
+    "namespace": "checkout",
+    "labels": {
+     "app": "checkout"
+    },
+    "uid": "uid-checkout-checkout-rs",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "name": "checkout",
+      "uid": "uid-checkout-checkout",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "replicas": 2,
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "checkout"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "checkout",
+        "image": "example.com/checkout:1.0",
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "checkout-config"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 2
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "checkout-7c9d8-0x2",
+    "namespace": "checkout",
+    "labels": {
+     "app": "checkout"
+    },
+    "uid": "uid-checkout-checkout-p0",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "checkout-7c9d8",
+      "uid": "uid-checkout-checkout-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-c",
+    "containers": [
+     {
+      "name": "checkout",
+      "image": "example.com/checkout:1.0",
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "checkout-config"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "checkout-7c9d8-1x2",
+    "namespace": "checkout",
+    "labels": {
+     "app": "checkout"
+    },
+    "uid": "uid-checkout-checkout-p1",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "checkout-7c9d8",
+      "uid": "uid-checkout-checkout-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-a",
+    "containers": [
+     {
+      "name": "checkout",
+      "image": "example.com/checkout:1.0",
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "checkout-config"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Service",
+   "metadata": {
+    "name": "checkout",
+    "namespace": "checkout"
+   },
+   "spec": {
+    "selector": {
+     "app": "checkout"
+    },
+    "ports": [
+     {
+      "port": 80
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "Deployment",
+   "metadata": {
+    "name": "payments",
+    "namespace": "checkout",
+    "labels": {
+     "app": "payments"
+    },
+    "uid": "uid-checkout-payments"
+   },
+   "spec": {
+    "replicas": 2,
+    "selector": {
+     "matchLabels": {
+      "app": "payments"
+     }
+    },
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "payments"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "payments",
+        "image": "example.com/payments:1.0",
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "checkout-config"
+          }
+         }
+        ]
+       }
+      ],
+      "volumes": [
+       {
+        "name": "extra",
+        "configMap": {
+         "name": "payments-rules"
+        }
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 0
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "ReplicaSet",
+   "metadata": {
+    "name": "payments-7c9d8",
+    "namespace": "checkout",
+    "labels": {
+     "app": "payments"
+    },
+    "uid": "uid-checkout-payments-rs",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "name": "payments",
+      "uid": "uid-checkout-payments",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "replicas": 2,
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "payments"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "payments",
+        "image": "example.com/payments:1.0",
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "checkout-config"
+          }
+         }
+        ]
+       }
+      ],
+      "volumes": [
+       {
+        "name": "extra",
+        "configMap": {
+         "name": "payments-rules"
+        }
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 0
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "payments-7c9d8-0x3",
+    "namespace": "checkout",
+    "labels": {
+     "app": "payments"
+    },
+    "uid": "uid-checkout-payments-p0",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "payments-7c9d8",
+      "uid": "uid-checkout-payments-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-a",
+    "containers": [
+     {
+      "name": "payments",
+      "image": "example.com/payments:1.0",
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "checkout-config"
+        }
+       }
+      ]
+     }
+    ],
+    "volumes": [
+     {
+      "name": "extra",
+      "configMap": {
+       "name": "payments-rules"
+      }
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "False"
+     }
+    ],
+    "containerStatuses": [
+     {
+      "name": "payments",
+      "ready": false,
+      "state": {
+       "waiting": {
+        "reason": "CrashLoopBackOff"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "payments-7c9d8-1x3",
+    "namespace": "checkout",
+    "labels": {
+     "app": "payments"
+    },
+    "uid": "uid-checkout-payments-p1",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "payments-7c9d8",
+      "uid": "uid-checkout-payments-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-b",
+    "containers": [
+     {
+      "name": "payments",
+      "image": "example.com/payments:1.0",
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "checkout-config"
+        }
+       }
+      ]
+     }
+    ],
+    "volumes": [
+     {
+      "name": "extra",
+      "configMap": {
+       "name": "payments-rules"
+      }
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "False"
+     }
+    ],
+    "containerStatuses": [
+     {
+      "name": "payments",
+      "ready": false,
+      "state": {
+       "waiting": {
+        "reason": "CrashLoopBackOff"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Service",
+   "metadata": {
+    "name": "payments",
+    "namespace": "checkout"
+   },
+   "spec": {
+    "selector": {
+     "app": "payments"
+    },
+    "ports": [
+     {
+      "port": 80
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "Deployment",
+   "metadata": {
+    "name": "notify",
+    "namespace": "checkout",
+    "labels": {
+     "app": "notify"
+    },
+    "uid": "uid-checkout-notify"
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "notify"
+     }
+    },
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "notify"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "notify",
+        "image": "example.com/notify:1.0"
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 1
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "ReplicaSet",
+   "metadata": {
+    "name": "notify-7c9d8",
+    "namespace": "checkout",
+    "labels": {
+     "app": "notify"
+    },
+    "uid": "uid-checkout-notify-rs",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "name": "notify",
+      "uid": "uid-checkout-notify",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "replicas": 1,
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "notify"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "notify",
+        "image": "example.com/notify:1.0"
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 1
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "notify-7c9d8-0x4",
+    "namespace": "checkout",
+    "labels": {
+     "app": "notify"
+    },
+    "uid": "uid-checkout-notify-p0",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "notify-7c9d8",
+      "uid": "uid-checkout-notify-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-b",
+    "containers": [
+     {
+      "name": "notify",
+      "image": "example.com/notify:1.0"
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Service",
+   "metadata": {
+    "name": "notify",
+    "namespace": "checkout"
+   },
+   "spec": {
+    "selector": {
+     "app": "notify"
+    },
+    "ports": [
+     {
+      "port": 80
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "ConfigMap",
+   "metadata": {
+    "name": "catalog-config",
+    "namespace": "catalog"
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "Deployment",
+   "metadata": {
+    "name": "catalog",
+    "namespace": "catalog",
+    "labels": {
+     "app": "catalog"
+    },
+    "uid": "uid-catalog-catalog"
+   },
+   "spec": {
+    "replicas": 2,
+    "selector": {
+     "matchLabels": {
+      "app": "catalog"
+     }
+    },
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "catalog"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "catalog",
+        "image": "example.com/catalog:1.0",
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "catalog-config"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 2
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "ReplicaSet",
+   "metadata": {
+    "name": "catalog-7c9d8",
+    "namespace": "catalog",
+    "labels": {
+     "app": "catalog"
+    },
+    "uid": "uid-catalog-catalog-rs",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "name": "catalog",
+      "uid": "uid-catalog-catalog",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "replicas": 2,
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "catalog"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "catalog",
+        "image": "example.com/catalog:1.0",
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "catalog-config"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 2
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "catalog-7c9d8-0x5",
+    "namespace": "catalog",
+    "labels": {
+     "app": "catalog"
+    },
+    "uid": "uid-catalog-catalog-p0",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "catalog-7c9d8",
+      "uid": "uid-catalog-catalog-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-c",
+    "containers": [
+     {
+      "name": "catalog",
+      "image": "example.com/catalog:1.0",
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "catalog-config"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "catalog-7c9d8-1x5",
+    "namespace": "catalog",
+    "labels": {
+     "app": "catalog"
+    },
+    "uid": "uid-catalog-catalog-p1",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "catalog-7c9d8",
+      "uid": "uid-catalog-catalog-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-a",
+    "containers": [
+     {
+      "name": "catalog",
+      "image": "example.com/catalog:1.0",
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "catalog-config"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Service",
+   "metadata": {
+    "name": "catalog",
+    "namespace": "catalog"
+   },
+   "spec": {
+    "selector": {
+     "app": "catalog"
+    },
+    "ports": [
+     {
+      "port": 80
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "StatefulSet",
+   "metadata": {
+    "name": "catalog-db",
+    "namespace": "catalog",
+    "labels": {
+     "app": "catalog-db"
+    },
+    "uid": "uid-catalog-catalog-db"
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "catalog-db"
+     }
+    },
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "catalog-db"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "catalog-db",
+        "image": "example.com/catalog-db:1.0"
+       }
+      ],
+      "volumes": [
+       {
+        "name": "data",
+        "persistentVolumeClaim": {
+         "claimName": "data-catalog-db-0"
+        }
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 1
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "catalog-db-0x6",
+    "namespace": "catalog",
+    "labels": {
+     "app": "catalog-db"
+    },
+    "uid": "uid-catalog-catalog-db-p0",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "StatefulSet",
+      "name": "catalog-db",
+      "uid": "uid-catalog-catalog-db",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-a",
+    "containers": [
+     {
+      "name": "catalog-db",
+      "image": "example.com/catalog-db:1.0"
+     }
+    ],
+    "volumes": [
+     {
+      "name": "data",
+      "persistentVolumeClaim": {
+       "claimName": "data-catalog-db-0"
+      }
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Service",
+   "metadata": {
+    "name": "catalog-db",
+    "namespace": "catalog"
+   },
+   "spec": {
+    "selector": {
+     "app": "catalog-db"
+    },
+    "ports": [
+     {
+      "port": 5432
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "PersistentVolumeClaim",
+   "metadata": {
+    "name": "data-catalog-db-0",
+    "namespace": "catalog"
+   },
+   "spec": {
+    "volumeName": "pv-catalog-0",
+    "storageClassName": "fast-ssd"
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "PersistentVolume",
+   "metadata": {
+    "name": "pv-catalog-0"
+   },
+   "spec": {
+    "persistentVolumeReclaimPolicy": "Delete"
+   }
+  },
+  {
+   "apiVersion": "gateway.networking.k8s.io/v1",
+   "kind": "Gateway",
+   "metadata": {
+    "name": "public",
+    "namespace": "edge-gateway"
+   },
+   "spec": {
+    "gatewayClassName": "edge-gw",
+    "listeners": [
+     {
+      "name": "https",
+      "port": 443,
+      "protocol": "HTTPS",
+      "tls": {
+       "certificateRefs": [
+        {
+         "name": "public-tls"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "gateway.networking.k8s.io/v1",
+   "kind": "HTTPRoute",
+   "metadata": {
+    "name": "api",
+    "namespace": "edge-gateway"
+   },
+   "spec": {
+    "parentRefs": [
+     {
+      "name": "public"
+     }
+    ],
+    "rules": [
+     {
+      "backendRefs": [
+       {
+        "name": "web",
+        "namespace": "storefront",
+        "port": 80
+       },
+       {
+        "name": "catalog",
+        "namespace": "catalog",
+        "port": 80
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "Deployment",
+   "metadata": {
+    "name": "public-proxy",
+    "namespace": "edge-gateway",
+    "labels": {
+     "app": "public-proxy"
+    },
+    "uid": "uid-edge-gateway-public-proxy"
+   },
+   "spec": {
+    "replicas": 2,
+    "selector": {
+     "matchLabels": {
+      "app": "public-proxy"
+     }
+    },
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "public-proxy"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "public-proxy",
+        "image": "example.com/public-proxy:1.0"
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 2
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "ReplicaSet",
+   "metadata": {
+    "name": "public-proxy-7c9d8",
+    "namespace": "edge-gateway",
+    "labels": {
+     "app": "public-proxy"
+    },
+    "uid": "uid-edge-gateway-public-proxy-rs",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "name": "public-proxy",
+      "uid": "uid-edge-gateway-public-proxy",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "replicas": 2,
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "public-proxy"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "public-proxy",
+        "image": "example.com/public-proxy:1.0"
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 2
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "public-proxy-7c9d8-0x0",
+    "namespace": "edge-gateway",
+    "labels": {
+     "app": "public-proxy"
+    },
+    "uid": "uid-edge-gateway-public-proxy-p0",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "public-proxy-7c9d8",
+      "uid": "uid-edge-gateway-public-proxy-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-b",
+    "containers": [
+     {
+      "name": "public-proxy",
+      "image": "example.com/public-proxy:1.0"
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "public-proxy-7c9d8-1x0",
+    "namespace": "edge-gateway",
+    "labels": {
+     "app": "public-proxy"
+    },
+    "uid": "uid-edge-gateway-public-proxy-p1",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "public-proxy-7c9d8",
+      "uid": "uid-edge-gateway-public-proxy-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-c",
+    "containers": [
+     {
+      "name": "public-proxy",
+      "image": "example.com/public-proxy:1.0"
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Service",
+   "metadata": {
+    "name": "public-proxy",
+    "namespace": "edge-gateway"
+   },
+   "spec": {
+    "selector": {
+     "app": "public-proxy"
+    },
+    "ports": [
+     {
+      "port": 80
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "Deployment",
+   "metadata": {
+    "name": "grafana",
+    "namespace": "observability",
+    "labels": {
+     "app": "grafana"
+    },
+    "uid": "uid-observability-grafana"
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "grafana"
+     }
+    },
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "grafana"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "grafana",
+        "image": "example.com/grafana:1.0",
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "grafana-dashboards"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 1
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "ReplicaSet",
+   "metadata": {
+    "name": "grafana-7c9d8",
+    "namespace": "observability",
+    "labels": {
+     "app": "grafana"
+    },
+    "uid": "uid-observability-grafana-rs",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "name": "grafana",
+      "uid": "uid-observability-grafana",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "replicas": 1,
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "grafana"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "grafana",
+        "image": "example.com/grafana:1.0",
+        "envFrom": [
+         {
+          "configMapRef": {
+           "name": "grafana-dashboards"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "readyReplicas": 1
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "grafana-7c9d8-0x1",
+    "namespace": "observability",
+    "labels": {
+     "app": "grafana"
+    },
+    "uid": "uid-observability-grafana-p0",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "name": "grafana-7c9d8",
+      "uid": "uid-observability-grafana-rs",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-c",
+    "containers": [
+     {
+      "name": "grafana",
+      "image": "example.com/grafana:1.0",
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "grafana-dashboards"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Service",
+   "metadata": {
+    "name": "grafana",
+    "namespace": "observability"
+   },
+   "spec": {
+    "selector": {
+     "app": "grafana"
+    },
+    "ports": [
+     {
+      "port": 80
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "ConfigMap",
+   "metadata": {
+    "name": "grafana-dashboards",
+    "namespace": "observability"
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "DaemonSet",
+   "metadata": {
+    "name": "node-exporter",
+    "namespace": "observability",
+    "labels": {
+     "app": "node-exporter"
+    },
+    "uid": "uid-observability-node-exporter"
+   },
+   "spec": {
+    "replicas": 3,
+    "selector": {
+     "matchLabels": {
+      "app": "node-exporter"
+     }
+    },
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "node-exporter"
+      }
+     },
+     "spec": {
+      "containers": [
+       {
+        "name": "node-exporter",
+        "image": "example.com/node-exporter:1.0"
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "desiredNumberScheduled": 3,
+    "numberReady": 3
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "node-exporter-0x2",
+    "namespace": "observability",
+    "labels": {
+     "app": "node-exporter"
+    },
+    "uid": "uid-observability-node-exporter-p0",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "DaemonSet",
+      "name": "node-exporter",
+      "uid": "uid-observability-node-exporter",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-a",
+    "containers": [
+     {
+      "name": "node-exporter",
+      "image": "example.com/node-exporter:1.0"
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "node-exporter-1x2",
+    "namespace": "observability",
+    "labels": {
+     "app": "node-exporter"
+    },
+    "uid": "uid-observability-node-exporter-p1",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "DaemonSet",
+      "name": "node-exporter",
+      "uid": "uid-observability-node-exporter",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-b",
+    "containers": [
+     {
+      "name": "node-exporter",
+      "image": "example.com/node-exporter:1.0"
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "Pod",
+   "metadata": {
+    "name": "node-exporter-2x2",
+    "namespace": "observability",
+    "labels": {
+     "app": "node-exporter"
+    },
+    "uid": "uid-observability-node-exporter-p2",
+    "ownerReferences": [
+     {
+      "apiVersion": "apps/v1",
+      "kind": "DaemonSet",
+      "name": "node-exporter",
+      "uid": "uid-observability-node-exporter",
+      "controller": true
+     }
+    ]
+   },
+   "spec": {
+    "nodeName": "node-c",
+    "containers": [
+     {
+      "name": "node-exporter",
+      "image": "example.com/node-exporter:1.0"
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ]
+   }
+  }
+ ]
+}

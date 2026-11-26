@@ -1,0 +1,94 @@
+package web
+
+import (
+	"bytes"
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+
+	"github.com/spro1/k8s-topology-viewer/pkg/topo"
+)
+
+func TestLocalOnly(t *testing.T) {
+	h := (&Server{Namespaces: nil, DefaultNS: "default"}).Handler()
+	for _, c := range []struct {
+		host, origin string
+		want         int
+	}{
+		{"127.0.0.1:7070", "", http.StatusOK},
+		{"localhost:7070", "http://localhost:7070", http.StatusOK},
+		{"evil.example", "", http.StatusForbidden},                      // DNS rebinding
+		{"127.0.0.1:7070", "http://evil.example", http.StatusForbidden}, // cross-site fetch
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Host = c.host
+		if c.origin != "" {
+			r.Header.Set("Origin", c.origin)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != c.want {
+			t.Errorf("host %q origin %q: got %d, want %d", c.host, c.origin, w.Code, c.want)
+		}
+	}
+}
+
+// Object names end up inside a <script> block; they must not be able to close it.
+func TestWriteHTMLEscapes(t *testing.T) {
+	u := &unstructured.Unstructured{}
+	u.SetAPIVersion("v1")
+	u.SetKind("ConfigMap")
+	u.SetNamespace("default")
+	u.SetName("x</script><script>alert(1)</script>")
+	var buf bytes.Buffer
+	if err := WriteHTML(&buf, topo.Build([]*unstructured.Unstructured{u}, topo.Options{}), "en"); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(buf.String(), "<script>alert(1)") {
+		t.Error("object name broke out of the boot script")
+	}
+}
+
+// Cross-site requests are refused even without an Origin header (e.g. an <img> pointing here).
+func TestCrossSiteRefused(t *testing.T) {
+	h := (&Server{DefaultNS: "default"}).Handler()
+	for site, want := range map[string]int{"cross-site": http.StatusForbidden, "same-site": http.StatusForbidden, "same-origin": http.StatusOK, "none": http.StatusOK} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Host = "127.0.0.1:7070"
+		r.Header.Set("Sec-Fetch-Site", site)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Errorf("Sec-Fetch-Site %s: got %d, want %d", site, w.Code, want)
+		}
+	}
+}
+
+// With namespace-scoped RBAC the universe scan is empty; namespace views must come from Load(ns).
+func TestNamespaceViewNotCutFromIncompleteUniverse(t *testing.T) {
+	cm := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "v1", "kind": "ConfigMap", "metadata": map[string]any{"name": "c", "namespace": "team"}}}
+	s := &Server{DefaultNS: "team",
+		LoadAll: func(context.Context) (*topo.Graph, error) {
+			return topo.Build(nil, topo.Options{Forbidden: map[string]bool{"core/ConfigMap": true}}), nil
+		},
+		Load: func(context.Context, string) (*topo.Graph, error) {
+			return topo.Build([]*unstructured.Unstructured{cm}, topo.Options{}), nil
+		},
+	}
+	h := s.Handler()
+	get := func(path string) string {
+		r := httptest.NewRequest("GET", path, nil)
+		r.Host = "127.0.0.1:7070"
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Body.String()
+	}
+	get("/api/v1/universe")
+	if body := get("/api/v1/graph?namespace=team"); !strings.Contains(body, `"core/ConfigMap/team/c"`) {
+		t.Errorf("namespace view was cut from an incomplete universe: %s", body)
+	}
+}

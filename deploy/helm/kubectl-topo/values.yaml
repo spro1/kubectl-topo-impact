@@ -1,0 +1,43 @@
+image:
+  repository: ghcr.io/spro1/kubectl-topo
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Needed while the image is in a private registry.
+imagePullSecrets: []
+
+# Language of the UI and messages: en (default) or ko.
+language: en
+
+secrets:
+  # Verify that referenced Secrets exist, from metadata only. This also grants
+  # `list secrets` to the ServiceAccount, and RBAC cannot restrict that to
+  # metadata: read docs/security.md before enabling.
+  metadata: false
+
+rbac:
+  # Read-only ClusterRole and binding (list only, no Secrets).
+  create: true
+
+serviceAccount:
+  create: true
+  # Defaults to the release fullname.
+  name: ""
+
+# The UI listens on 127.0.0.1 inside the Pod and has no authentication of its
+# own, so there is deliberately no Service or Ingress. Reach it with:
+#   kubectl -n <namespace> port-forward deploy/<release> 7070
+port: 7070
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

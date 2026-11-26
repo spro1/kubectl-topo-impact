@@ -1,0 +1,239 @@
+# A small "live" namespace: objects carry status as a cluster would return them.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: api, namespace: production, uid: d-api}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: api}}
+  template:
+    metadata: {labels: {app: api}}
+    spec:
+      serviceAccountName: api-sa
+      imagePullSecrets: [{name: regcred}]
+      containers:
+        - name: api
+          image: api:1
+          envFrom: [{configMapRef: {name: api-config}}]
+          env:
+            - {name: PLAIN, value: do-not-export}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: db-secret, key: password}}
+          volumeMounts: [{name: cfg, mountPath: /etc/api}]
+      volumes:
+        - name: cfg
+          configMap: {name: api-config}
+status: {readyReplicas: 2}
+---
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: api-7d
+  namespace: production
+  uid: rs-api
+  labels: {app: api}
+  ownerReferences: [{apiVersion: apps/v1, kind: Deployment, name: api, uid: d-api, controller: true}]
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers: [{name: api, image: api:1, envFrom: [{configMapRef: {name: api-config}}]}]
+status: {readyReplicas: 2}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: api-7d-a
+  namespace: production
+  labels: {app: api}
+  ownerReferences: [{apiVersion: apps/v1, kind: ReplicaSet, name: api-7d, uid: rs-api, controller: true}]
+spec:
+  nodeName: node-1
+  containers: [{name: api, image: api:1, envFrom: [{configMapRef: {name: api-config}}]}]
+status:
+  phase: Running
+  conditions: [{type: Ready, status: "True"}]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: api-7d-b
+  namespace: production
+  labels: {app: api}
+  ownerReferences: [{apiVersion: apps/v1, kind: ReplicaSet, name: api-7d, uid: rs-api, controller: true}]
+spec:
+  nodeName: node-1
+  containers: [{name: api, image: api:1}]
+status:
+  phase: Running
+  conditions: [{type: Ready, status: "True"}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: worker, namespace: production}
+spec:
+  replicas: 0
+  template:
+    spec:
+      containers:
+        - name: worker
+          image: worker:1
+          volumeMounts: [{name: cfg, mountPath: /etc/app.conf, subPath: app.conf}]
+      volumes:
+        - {name: cfg, configMap: {name: api-config}}
+        - {name: extra, configMap: {name: missing-config}}
+        - {name: maybe, configMap: {name: optional-config, optional: true}}
+        - {name: data, persistentVolumeClaim: {claimName: data}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: api-config, namespace: production}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: api-sa, namespace: production}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: api, namespace: production, uid: s-api}
+spec:
+  selector: {app: api}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: orphan, namespace: production}
+spec:
+  selector: {app: nothing}
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: api-xyz
+  namespace: production
+  labels: {kubernetes.io/service-name: api}
+  ownerReferences: [{apiVersion: v1, kind: Service, name: api, uid: s-api, controller: true}]
+addressType: IPv4
+endpoints:
+  - addresses: [10.0.0.1]
+    conditions: {ready: true}
+    targetRef: {kind: Pod, name: api-7d-a, namespace: production}
+  - addresses: [10.0.0.2]
+    conditions: {ready: true}
+    targetRef: {kind: Pod, name: api-7d-b, namespace: production}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: api, namespace: production}
+spec:
+  tls: [{secretName: api-tls}]
+  rules:
+    - host: api.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: {service: {name: api, port: {number: 80}}}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata: {name: eg}
+spec: {controllerName: example.com/gateway}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: gw, namespace: production, uid: g-gw}
+spec:
+  gatewayClassName: eg
+  listeners: [{name: http, port: 80, protocol: HTTP}]
+---
+# Istio-style: the Gateway owns the data-plane Deployment it provisions.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gw-istio
+  namespace: production
+  uid: d-gw
+  ownerReferences: [{apiVersion: gateway.networking.k8s.io/v1, kind: Gateway, name: gw, uid: g-gw}]
+spec:
+  template:
+    spec:
+      containers: [{name: proxy, image: proxy:1}]
+status: {readyReplicas: 1}
+---
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: gw-istio-1
+  namespace: production
+  uid: rs-gw
+  ownerReferences: [{apiVersion: apps/v1, kind: Deployment, name: gw-istio, uid: d-gw, controller: true}]
+spec:
+  template:
+    spec:
+      containers: [{name: proxy, image: proxy:1}]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gw-istio-1-a
+  namespace: production
+  ownerReferences: [{apiVersion: apps/v1, kind: ReplicaSet, name: gw-istio-1, uid: rs-gw, controller: true}]
+spec:
+  containers: [{name: proxy, image: proxy:1}]
+status:
+  phase: Running
+  conditions: [{type: Ready, status: "True"}]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: web, namespace: production}
+spec:
+  parentRefs: [{name: gw}]
+  rules:
+    - backendRefs:
+        - {name: api, port: 80}
+        - {name: shared, namespace: shared, port: 80}
+        - {name: granted, namespace: other, port: 80}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: shared, namespace: shared}
+spec: {type: ExternalName, externalName: example.com}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: granted, namespace: other}
+spec: {type: ExternalName, externalName: example.com}
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata: {name: allow-production, namespace: other}
+spec:
+  from: [{group: gateway.networking.k8s.io, kind: HTTPRoute, namespace: production}]
+  to: [{group: "", kind: Service}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: data, namespace: production}
+spec: {volumeName: pv-1, storageClassName: standard}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata: {name: pv-1}
+spec: {persistentVolumeReclaimPolicy: Delete}
+---
+apiVersion: v1
+kind: Node
+metadata: {name: node-1}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: api-pdb, namespace: production}
+spec:
+  selector: {matchLabels: {app: api}}
+status: {disruptionsAllowed: 1}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: api, namespace: production}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: api}
