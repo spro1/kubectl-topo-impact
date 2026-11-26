@@ -1,4 +1,4 @@
-kubectl-topo is running read-only in namespace {{ .Release.Namespace }}.
+topo-impact is running read-only in namespace {{ .Release.Namespace }}.
 
 The UI has no authentication of its own and listens on 127.0.0.1 inside the Pod,
 so only people allowed to port-forward in this namespace can open it:

@@ -1,13 +1,13 @@
-# kubectl-topo Helm chart
+# topo-impact Helm chart
 
-Runs kubectl-topo's web UI inside the cluster with a read-only identity.
+Runs topo-impact's web UI inside the cluster with a read-only identity.
 
 ```sh
-helm install topo oci://ghcr.io/spro1/charts/kubectl-topo -n kube-topology-viewer --create-namespace
-kubectl -n kube-topology-viewer port-forward deploy/topo-kubectl-topo 7070
+helm install topo-impact oci://ghcr.io/spro1/charts/topo-impact -n kube-topology-viewer --create-namespace
+kubectl -n kube-topology-viewer port-forward deploy/topo-impact 7070
 ```
 
-From a checkout: `helm install topo deploy/helm/kubectl-topo -n kube-topology-viewer --create-namespace`.
+From a checkout: `helm install topo-impact deploy/helm/topo-impact -n kube-topology-viewer --create-namespace`.
 
 ## Access model
 
@@ -20,13 +20,13 @@ ClusterRole allows. Do not add an Ingress without an authenticating proxy in fro
 
 | Key | Default | Meaning |
 |---|---|---|
-| `image.repository` | `ghcr.io/spro1/kubectl-topo` | Image |
+| `image.repository` | `ghcr.io/spro1/topo-impact` | Image |
 | `image.tag` | chart `appVersion` | Image tag |
 | `imagePullSecrets` | `[]` | Needed while the image is in a private registry |
 | `language` | `en` | UI and message language: `en` or `ko` (users can still switch in the UI) |
 | `secrets.metadata` | `false` | Verify referenced Secrets exist, from metadata only. Grants `list secrets`; see [security](../../../docs/security.md) |
 | `rbac.create` | `true` | Read-only ClusterRole (`list` only) and binding (kept identical to `deploy/rbac` by `make chart`) |
-| `serviceAccount.create` / `.name` | `true` / release fullname (e.g. `topo-kubectl-topo`) | ServiceAccount to run as |
+| `serviceAccount.create` / `.name` | `true` / release fullname (e.g. `topo-impact`) | ServiceAccount to run as |
 | `port` | `7070` | Port inside the Pod, used by `port-forward` |
 | `resources` | 50m / 128Mi request, 512Mi limit | Pod resources |
 | `podAnnotations`, `nodeSelector`, `tolerations`, `affinity` | empty | Scheduling |

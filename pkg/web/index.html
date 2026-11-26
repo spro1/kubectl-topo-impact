@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>kubectl topo</title>
+<title>kubectl topo-impact</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23338ced'/%3E%3Cstop offset='1' stop-color='%239887ef'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url%28%23g%29'/%3E%3Cpath d='M7 16 16 9M7 16l9 7M16 9l9 7M16 23l9-7' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' fill='none' stroke-opacity='.9'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7' cy='16' r='3.2'/%3E%3Ccircle cx='16' cy='9' r='3.2'/%3E%3Ccircle cx='16' cy='23' r='3.2'/%3E%3Ccircle cx='25' cy='16' r='3.6'/%3E%3C/g%3E%3Ccircle cx='25' cy='16' r='1.7' fill='%230aac23'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#070b12">
 <style>
@@ -370,7 +370,7 @@ kbd { font-family: inherit; font-size: 11px; border: 1px solid var(--line2); bor
 </head>
 <body>
 <header class="glass">
-  <div class="brand"><span class="logo"><svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 16 16 9M7 16l9 7M16 9l9 7M16 23l9-7" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none" stroke-opacity=".9"/><g fill="#fff"><circle cx="7" cy="16" r="3.4"/><circle cx="16" cy="9" r="3.4"/><circle cx="16" cy="23" r="3.4"/><circle cx="25" cy="16" r="3.8"/></g><circle cx="25" cy="16" r="1.8" fill="#0aac23"/></svg></span>kubectl topo <small id="modebadge"></small></div>
+  <div class="brand"><span class="logo"><svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 16 16 9M7 16l9 7M16 9l9 7M16 23l9-7" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none" stroke-opacity=".9"/><g fill="#fff"><circle cx="7" cy="16" r="3.4"/><circle cx="16" cy="9" r="3.4"/><circle cx="16" cy="23" r="3.4"/><circle cx="25" cy="16" r="3.8"/></g><circle cx="25" cy="16" r="1.8" fill="#0aac23"/></svg></span>kubectl topo-impact <small id="modebadge"></small></div>
   <button class="btn" id="home" title="Universe">🌌 <span data-t="universe"></span></button>
   <label class="field"><span data-t="namespace"></span><select id="ns"></select></label>
   <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false"><span class="count" id="qcount"></span></div>
@@ -442,7 +442,7 @@ const DICT = {
     impactOf: "Impact if {0} is {1}", running: "Analyzing…", noImpact: "No impact found by the modeled rules.",
     unanalyzed: "Not analyzed", unanalyzedHint: "These depend on the target, but no rule covers this action. Treat as unknown, not safe.",
     limits: "Limits", closeImpact: "Close", affected: "{0} affected",
-    staticImpact: "Impact analysis needs `kubectl topo serve`.", expand: "Show individual Pods", collapse: "Group Pods",
+    staticImpact: "Impact analysis needs `kubectl topo-impact serve`.", expand: "Show individual Pods", collapse: "Group Pods",
     problemsTitle: "Problems", unverifiedNote: "{0} references could not be verified (no permission or not collected).",
     copyId: "Copy ID", copied: "Copied", synthetic: "Known only from a reference", via: "via",
     "outage": "OUTAGE", "degradedSev": "DEGRADED", "action-required": "ACTION", "info": "INFO",
@@ -475,7 +475,7 @@ const DICT = {
     impactOf: "{0}이(가) {1} 영향", running: "분석 중…", noImpact: "정의된 규칙으로는 영향이 발견되지 않았습니다.",
     unanalyzed: "분석하지 않음", unanalyzedHint: "대상에 의존하지만 이 액션에 대한 규칙이 없습니다. 안전하다는 뜻이 아니라 알 수 없다는 뜻입니다.",
     limits: "한계", closeImpact: "닫기", affected: "{0}개 영향",
-    staticImpact: "영향 분석은 `kubectl topo serve`에서 사용할 수 있습니다.", expand: "Pod 개별 표시", collapse: "Pod 묶기",
+    staticImpact: "영향 분석은 `kubectl topo-impact serve`에서 사용할 수 있습니다.", expand: "Pod 개별 표시", collapse: "Pod 묶기",
     problemsTitle: "문제", unverifiedNote: "참조 {0}건은 확인하지 못했습니다 (권한 없음 또는 미수집).",
     copyId: "ID 복사", copied: "복사됨", synthetic: "참조로만 알려진 리소스", via: "근거",
     "outage": "중단", "degradedSev": "저하", "action-required": "조치 필요", "info": "정보",

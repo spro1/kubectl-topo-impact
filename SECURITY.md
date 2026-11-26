@@ -1,6 +1,6 @@
 # Security policy
 
-kubectl-topo reads cluster structure, so we treat anything that could expose cluster data,
+topo-impact reads cluster structure, so we treat anything that could expose cluster data,
 Secret contents, or let another site drive the local server as a security issue.
 
 ## Reporting a vulnerability
@@ -9,7 +9,7 @@ Please report privately through GitHub: **Security → Report a vulnerability** 
 repository. Do not open a public issue for a vulnerability.
 
 Include what you ran, what you expected, what happened, and the version
-(`kubectl topo version`). We aim to acknowledge reports within a week.
+(`kubectl topo-impact version`). We aim to acknowledge reports within a week.
 
 ## Supported versions
 

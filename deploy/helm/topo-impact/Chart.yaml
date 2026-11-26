@@ -1,5 +1,5 @@
 apiVersion: v2
-name: kubectl-topo
+name: topo-impact
 description: Read-only Kubernetes topology viewer (universe, impact analysis, broken-reference checks), reachable only through kubectl port-forward.
 type: application
 version: 0.1.0

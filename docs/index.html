@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>kubectl-topo</title>
+<title>topo-impact</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="See why Kubernetes resources are connected and what breaks before you change them. Read-only, one binary.">
 <link rel="icon" type="image/svg+xml" href="images/logo.svg">
@@ -136,7 +136,7 @@ footer a { color: var(--dust); }
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="wrap">
   <header class="bar">
-    <a class="brand" href="#top"><img src="images/logo.svg" alt="">kubectl-topo</a>
+    <a class="brand" href="#top"><img src="images/logo.svg" alt="">topo-impact</a>
     <nav>
       <a href="#zoom" data-i18n="navZoom">How it reads</a>
       <a href="#why" data-i18n="navWhy">Why</a>
@@ -151,9 +151,9 @@ footer a { color: var(--dust); }
       <div>
         <div class="eyebrow" data-i18n="eyebrow">Kubernetes topology · read-only</div>
         <h1 style="margin-top:14px" data-i18n-html="h1">See <em>why</em> things are connected, and what breaks before you change them.</h1>
-        <p class="lede" data-i18n="lede">kubectl-topo turns a cluster into a universe you can reason about. Every link shows the field it came from, every change can be dry-run for impact, and broken references fail your CI before they fail production.</p>
+        <p class="lede" data-i18n="lede">topo-impact turns a cluster into a universe you can reason about. Every link shows the field it came from, every change can be dry-run for impact, and broken references fail your CI before they fail production.</p>
         <div class="ctas">
-          <div class="cmd"><code id="install">kubectl topo serve -f examples/demo/ --open</code><button class="copy" type="button" data-copy="install" data-i18n="copy">Copy</button></div>
+          <div class="cmd"><code id="install">kubectl topo-impact serve -f examples/demo/ --open</code><button class="copy" type="button" data-copy="install" data-i18n="copy">Copy</button></div>
           <a class="ghost" href="demo/" data-i18n="ctaDemo">Live demo →</a>
           <a class="ghost" href="#start" data-i18n="ctaInstall">Install guide ↓</a>
         </div>
@@ -191,10 +191,10 @@ footer a { color: var(--dust); }
       <div class="pillar">
         <div class="txt">
           <h3 data-i18n="p1t">Every edge carries its evidence</h3>
-          <p data-i18n="p1p">A relationship is only as useful as the reason behind it. kubectl-topo records the field path, whether the link is exact or computed from a selector, and whether the target exists, is missing, or could not be checked.</p>
+          <p data-i18n="p1p">A relationship is only as useful as the reason behind it. topo-impact records the field path, whether the link is exact or computed from a selector, and whether the target exists, is missing, or could not be checked.</p>
           <ul><li data-i18n="p1a">Missing targets are <b>dangling</b>; missing permissions are <b>forbidden</b>, never "broken".</li><li data-i18n="p1b">Gateway API references are checked against ReferenceGrant.</li></ul>
         </div>
-<pre class="term"><span class="p">$ kubectl topo scan -f examples/demo/ -o json   # one of the edges</span>
+<pre class="term"><span class="p">$ kubectl topo-impact scan -f examples/demo/ -o json   # one of the edges</span>
 {
   <span class="k">"source"</span>: <span class="c">"apps/Deployment/storefront/web"</span>,
   <span class="k">"target"</span>: <span class="c">"core/ConfigMap/storefront/web-config"</span>,
@@ -221,7 +221,7 @@ footer a { color: var(--dust); }
           <p data-i18n="p3p"><code>check</code> runs against a live cluster or against manifests before they are applied, and exits 1 when it finds a problem.</p>
           <ul><li data-i18n="p3a">Missing ConfigMaps, Secrets, Services, IngressClasses, ServiceAccounts.</li><li data-i18n="p3b">Services with no ready endpoints; cross-namespace routes without a grant.</li></ul>
         </div>
-<pre class="term"><span class="p">$ kubectl topo check -f examples/demo/</span>
+<pre class="term"><span class="p">$ kubectl topo-impact check -f examples/demo/</span>
 <span class="o">DANGLING</span>       Deployment/checkout/payments  REFERENCES ConfigMap/payments-rules is missing  [spec.template.spec.volumes[0].configMap]
 <span class="o">NOT-PERMITTED</span>  HTTPRoute/edge-gateway/api  ROUTES_TO Service/catalog: no ReferenceGrant in catalog allows this reference  [spec.rules[0].backendRefs[1]]
 <span class="d">NO-ENDPOINTS</span>   Service/checkout/payments  0/2 endpoints ready
@@ -252,28 +252,28 @@ footer a { color: var(--dust); }
       </div>
       <div class="steps">
         <div class="step"><h3 data-i18n="s1">Install</h3>
-<pre class="term"><span class="p">$</span> <span class="c">go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo@latest</span>
-<span class="p">$</span> <span class="c">kubectl topo version</span>
+<pre class="term"><span class="p">$</span> <span class="c">go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo_impact@latest</span>
+<span class="p">$</span> <span class="c">kubectl topo-impact version</span>
 <span class="p"># or a binary: github.com/spro1/k8s-topology-viewer/releases</span>
 <span class="p"># or in the cluster</span>
-<span class="p">$</span> <span class="c">helm install topo oci://ghcr.io/spro1/charts/kubectl-topo</span></pre></div>
+<span class="p">$</span> <span class="c">helm install topo-impact oci://ghcr.io/spro1/charts/topo-impact</span></pre></div>
         <div class="step"><h3 data-i18n="s2">Explore</h3>
-<pre class="term"><span class="p">$</span> <span class="c">kubectl topo serve --open</span>          <span class="p"># your cluster</span>
+<pre class="term"><span class="p">$</span> <span class="c">kubectl topo-impact serve --open</span>          <span class="p"># your cluster</span>
 <span class="p">$</span> <span class="c">git clone https://github.com/spro1/k8s-topology-viewer.git</span>
 <span class="p">$</span> <span class="c">cd k8s-topology-viewer</span>
-<span class="p">$</span> <span class="c">kubectl topo serve -f examples/demo/</span> <span class="p"># demo</span>
-<span class="p">$</span> <span class="c">kubectl topo impact deploy/web -n storefront \
+<span class="p">$</span> <span class="c">kubectl topo-impact serve -f examples/demo/</span> <span class="p"># demo</span>
+<span class="p">$</span> <span class="c">kubectl topo-impact impact deploy/web -n storefront \
     --action delete -f examples/demo/</span></pre></div>
         <div class="step"><h3 data-i18n="s3">Guard CI</h3>
 <pre class="term"><span class="k">- name:</span> <span class="c">Check Kubernetes manifests</span>
-  <span class="k">run:</span> <span class="c">kubectl-topo check -f deploy/</span>
+  <span class="k">run:</span> <span class="c">kubectl-topo_impact check -f deploy/</span>
 <span class="p"># exits 1 on broken references</span></pre></div>
       </div>
     </section>
   </main>
 
   <footer>
-    <span data-i18n="foot">kubectl-topo · English and 한국어 in the CLI and the app (--lang ko). Screenshots use the fictional demo cluster.</span>
+    <span data-i18n="foot">topo-impact · English and 한국어 in the CLI and the app (--lang ko). Screenshots use the fictional demo cluster.</span>
     <span><a href="https://github.com/spro1/k8s-topology-viewer/blob/main/README.md">README</a> · <a href="https://github.com/spro1/k8s-topology-viewer/blob/main/docs/architecture.md" data-i18n="docs">Architecture</a> · <a href="https://github.com/spro1/k8s-topology-viewer/blob/main/docs/security.md" data-i18n="sec">Security</a></span>
   </footer>
 </div>
@@ -321,7 +321,7 @@ const T = {
     navZoom: "보는 방법", navWhy: "특징", navStart: "시작하기",
     eyebrow: "쿠버네티스 토폴로지 · 읽기 전용",
     h1: "리소스가 <em>왜</em> 연결됐는지 보고, 바꾸기 전에 무엇이 깨지는지 확인하세요.",
-    lede: "kubectl-topo는 클러스터를 하나의 우주로 그려 줍니다. 모든 연결에는 그 근거가 된 필드가 붙고, 변경은 미리 영향을 시험해 볼 수 있으며, 깨진 참조는 운영 환경보다 CI에서 먼저 걸러집니다.",
+    lede: "topo-impact는 클러스터를 하나의 우주로 그려 줍니다. 모든 연결에는 그 근거가 된 필드가 붙고, 변경은 미리 영향을 시험해 볼 수 있으며, 깨진 참조는 운영 환경보다 CI에서 먼저 걸러집니다.",
     copy: "복사", ctaInstall: "설치 안내 ↓", ctaDemo: "라이브 데모 →",
     capUniverse: "우주 화면 · 네임스페이스 5개, 노드 3개, 문제 3건 (데모 클러스터)",
     altUniverse: "우주 화면: 네임스페이스 5개가 노드 3개로 이루어진 코어 주위에 은하로 그려지고, 문제가 있는 은하 2개가 빨갛게 빛납니다.",
@@ -331,7 +331,7 @@ const T = {
     l3t: "태양계", l3p: "워크로드가 태양이고, Service·ReplicaSet·Pod·ConfigMap이 그 궤도를 돕니다.",
     l4t: "근거", l4p: "모든 연결에 필드가 붙습니다. 예: <code>envFrom[0].configMapRef</code>",
     whyEyebrow: "다른 그래프에 없는 것", whyTitle: "근거, 영향, 자동화",
-    p1t: "모든 연결에 근거가 있습니다", p1p: "관계는 그 이유를 알 때 쓸모가 있습니다. kubectl-topo는 필드 경로, 이름으로 지정된 정확한 참조인지 selector로 계산한 것인지, 대상이 있는지·없는지·확인하지 못했는지를 함께 기록합니다.",
+    p1t: "모든 연결에 근거가 있습니다", p1p: "관계는 그 이유를 알 때 쓸모가 있습니다. topo-impact는 필드 경로, 이름으로 지정된 정확한 참조인지 selector로 계산한 것인지, 대상이 있는지·없는지·확인하지 못했는지를 함께 기록합니다.",
     p1a: "대상이 없으면 <b>dangling</b>, 권한이 없으면 <b>forbidden</b>입니다. 둘을 \"깨짐\"으로 섞지 않습니다.", p1b: "Gateway API 참조는 ReferenceGrant까지 확인합니다.",
     p2t: "바꾸기 전에 미리 시험해 보세요", p2p: "리소스가 삭제·변경·중단되면 어떻게 되는지 묻습니다. 영향받는 리소스를 심각도, 이유, 경로와 함께 보여 주고, 엔드포인트 정족수, PodDisruptionBudget, PV 회수 정책까지 반영합니다.",
     p2a: "규칙이 없는 의존 리소스는 안전한 것이 아니라 <b>분석하지 않음</b>으로 표시합니다.", p2b: "브라우저에서는 클릭 한 번으로 영향 범위를 보여 줍니다.",
@@ -345,7 +345,7 @@ const T = {
     f4t: "알려진 취약점 없음", f4p: "모든 변경과 매주 govulncheck로 검사합니다. 실행 의존성 없는 정적 바이너리 하나입니다.",
     startEyebrow: "시작하기", startTitle: "2분이면 첫 우주를 봅니다", startLede: "Go 1.27.4 이상이 필요합니다. 클러스터가 없다면 저장소에 포함된 가상의 데모 클러스터로 시작하세요.",
     s1: "설치", s2: "둘러보기", s3: "CI에 넣기",
-    foot: "kubectl-topo · CLI와 앱 모두 English와 한국어 지원 (--lang ko). 스크린샷은 가상의 데모 클러스터입니다.",
+    foot: "topo-impact · CLI와 앱 모두 English와 한국어 지원 (--lang ko). 스크린샷은 가상의 데모 클러스터입니다.",
     docs: "아키텍처", sec: "보안",
   },
 };

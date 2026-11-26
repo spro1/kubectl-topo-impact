@@ -1,6 +1,6 @@
 # Security
 
-kubectl-topo reads cluster structure. It never writes to the cluster, never sends data
+topo-impact reads cluster structure. It never writes to the cluster, never sends data
 off your machine, and is designed to work without access to Secret contents.
 
 ## What it does with the cluster
@@ -15,7 +15,7 @@ off your machine, and is designed to work without access to Secret contents.
 
 | File | Grants |
 |---|---|
-| [`deploy/rbac/clusterrole-readonly.yaml`](../deploy/rbac/clusterrole-readonly.yaml) | `list` on every kind kubectl-topo reads, **no Secrets**, plus an example ClusterRoleBinding for a dedicated ServiceAccount |
+| [`deploy/rbac/clusterrole-readonly.yaml`](../deploy/rbac/clusterrole-readonly.yaml) | `list` on every kind topo-impact reads, **no Secrets**, plus an example ClusterRoleBinding for a dedicated ServiceAccount |
 | [`deploy/rbac/clusterrole-secrets-metadata.yaml`](../deploy/rbac/clusterrole-secrets-metadata.yaml) | Optional `list secrets` for `--secrets=metadata` |
 
 Missing permissions are not errors. A kind that returns 403 is skipped with a warning,
@@ -46,7 +46,7 @@ ConfigMaps are also fetched as metadata only. Literal environment values
 
 ### In the cluster (Helm)
 
-The chart (`deploy/helm/kubectl-topo`) keeps the same boundary: the server still listens on
+The chart (`deploy/helm/topo-impact`) keeps the same boundary: the server still listens on
 127.0.0.1 inside the Pod, and the chart creates no Service or Ingress. Access is
 `kubectl port-forward`, so whoever may port-forward in the release namespace can open the UI,
 with the chart's read-only ServiceAccount. Treat that RBAC (`pods/portforward` in the

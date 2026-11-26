@@ -5,7 +5,7 @@ severity for each, the reason, and the path from the target. It is a rule-driven
 over the graph, not plain reachability: whether a change crosses an edge depends on the
 relation, the direction, and the action.
 
-Implementation: `pkg/topo/impact.go`. CLI: `kubectl topo impact KIND/NAME --action …`.
+Implementation: `pkg/topo/impact.go`. CLI: `kubectl topo-impact impact KIND/NAME --action …`.
 Web UI: the *What if…* buttons in the detail panel.
 
 ## Actions

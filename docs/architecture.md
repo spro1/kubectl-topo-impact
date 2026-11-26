@@ -1,6 +1,6 @@
 # Architecture
 
-kubectl-topo is one Go binary. It reads Kubernetes objects (from a cluster or from
+topo-impact is one Go binary. It reads Kubernetes objects (from a cluster or from
 manifest files), turns them into a graph where every edge carries the field it came
 from, and answers three questions on that graph: *how is this connected*, *what breaks
 if this changes*, and *which references are broken*. The CLI and the web UI share
@@ -16,7 +16,7 @@ the same core.
 flowchart BT
     API["Kubernetes API<br/>get · list only"]
     FILES["Manifest files<br/>-f PATH"]
-    subgraph BIN["kubectl-topo (single binary)"]
+    subgraph BIN["topo-impact (single binary)"]
         SRC["pkg/source<br/>Cluster(): list once per kind<br/>Files(): YAML/JSON decode"]
         BUILD["pkg/topo · Build<br/>nodes, status normalization"]
         RES["pkg/topo · resolvers<br/>one per relation family<br/>evidence + confidence + state"]
@@ -25,7 +25,7 @@ flowchart BT
         CHK["pkg/topo · Check<br/>broken refs, empty Services"]
         EXP["pkg/topo · export<br/>JSON · DOT · Mermaid"]
         WEB["pkg/web<br/>HTTP API + embedded UI<br/>offline HTML"]
-        CLI["cmd/kubectl-topo<br/>scan · graph · impact · check · serve"]
+        CLI["cmd/kubectl-topo_impact<br/>scan · graph · impact · check · serve"]
     end
     BROWSER["Browser"]
     TERM["Terminal / CI"]
@@ -52,7 +52,7 @@ flowchart BT
 | `pkg/topo` | Graph model, resolvers, impact analysis, check, exports, message catalog (en/ko). No network, no client-go clients. | `k8s.io/api`, `k8s.io/apimachinery` |
 | `pkg/source` | Loads objects. `Cluster` lists each supported kind once (dynamic + metadata clients); `Files` decodes manifests. Reports what was collected, forbidden or skipped. | `client-go`, `pkg/topo` |
 | `pkg/web` | `Server` (HTTP API, local-only guard) and `WriteHTML` (self-contained offline viewer). The UI is one embedded `index.html` with no external assets. | `pkg/topo` |
-| `cmd/kubectl-topo` | Flags, language selection, command dispatch, text formatting. | all of the above |
+| `cmd/kubectl-topo_impact` | Flags, language selection, command dispatch, text formatting. | all of the above |
 
 `pkg/topo` is the library boundary: anything that can produce `[]*unstructured.Unstructured`
 can use it, and it never talks to a cluster.

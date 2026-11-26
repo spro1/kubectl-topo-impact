@@ -41,7 +41,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/${{ github.repository_owner }}/kubectl-topo
+          images: ghcr.io/${{ github.repository_owner }}/topo-impact
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -60,6 +60,6 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           v="${GITHUB_REF_NAME#v}"
-          helm package deploy/helm/kubectl-topo --version "$v" --app-version "$v" -d dist
+          helm package deploy/helm/topo-impact --version "$v" --app-version "$v" -d dist
           echo "$GHCR_TOKEN" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
-          helm push "dist/kubectl-topo-$v.tgz" "oci://ghcr.io/${{ github.repository_owner }}/charts"
+          helm push "dist/topo-impact-$v.tgz" "oci://ghcr.io/${{ github.repository_owner }}/charts"

@@ -3,22 +3,22 @@
 ## Layout
 
 ```text
-cmd/kubectl-topo/      CLI entry point: flags, language, commands, text output
-deploy/helm/           Helm chart (port-forward access, read-only RBAC)
-examples/demo/         fictional demo cluster snapshot and its generator
-hack/rbacsync/         check that the chart's RBAC matches deploy/rbac
-pkg/topo/              core library: model, build, resolvers, impact, check, export, i18n
-pkg/topo/testdata/     fixture.yaml: a small "live" namespace used by tests
-pkg/source/            cluster and manifest loading
-pkg/web/               HTTP server, embedded index.html, offline HTML export
-deploy/rbac/           ClusterRoles
-docs/                  documentation
+cmd/kubectl-topo_impact/  CLI entry point: flags, language, commands, text output
+deploy/helm/              Helm chart (port-forward access, read-only RBAC)
+examples/demo/            fictional demo cluster snapshot and its generator
+hack/rbacsync/            check that the chart's RBAC matches deploy/rbac
+pkg/topo/                 core library: model, build, resolvers, impact, check, export, i18n
+pkg/topo/testdata/        fixture.yaml: a small "live" namespace used by tests
+pkg/source/               cluster and manifest loading
+pkg/web/                  HTTP server, embedded index.html, offline HTML export
+deploy/rbac/              ClusterRoles
+docs/                     documentation
 ```
 
 ## Build and test
 
 ```sh
-make build      # bin/kubectl-topo, static, stripped
+make build      # bin/kubectl-topo_impact, static, stripped
 make test       # go vet + go test
 make lint       # gofmt check
 make vuln       # govulncheck on source and binary; must report nothing
@@ -29,7 +29,7 @@ make dist       # release archives for macOS, Linux, Windows + checksums.txt
 make pages      # regenerate the live demo at docs/demo/ (after UI or demo changes)
 ```
 
-Without make: `go build -o kubectl-topo ./cmd/kubectl-topo`, `go vet ./cmd/... ./pkg/... ./hack/...`,
+Without make: `go build -o kubectl-topo_impact ./cmd/kubectl-topo_impact`, `go vet ./cmd/... ./pkg/... ./hack/...`,
 `go test ./pkg/...`.
 
 `make test` covers `./cmd/... ./pkg/... ./hack/...`.
@@ -53,8 +53,8 @@ What the tests cover:
 ### Against a real cluster
 
 ```sh
-KUBECONFIG=… ./kubectl-topo check -A
-KUBECONFIG=… ./kubectl-topo serve -n some-namespace --open
+KUBECONFIG=… ./kubectl-topo_impact check -A
+KUBECONFIG=… ./kubectl-topo_impact serve -n some-namespace --open
 ```
 
 Everything is read-only, so any cluster you can read is safe to test against.

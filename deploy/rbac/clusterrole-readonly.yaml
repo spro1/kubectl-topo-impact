@@ -1,4 +1,4 @@
-# Read-only permissions kubectl-topo needs. No write verbs, and no Secrets:
+# Read-only permissions topo-impact needs. No write verbs, and no Secrets:
 # Secret references are shown as "unverified" unless you also grant
 # clusterrole-secrets-metadata.yaml and run with --secrets=metadata.
 # Kinds you leave out are skipped at runtime and their references are marked "forbidden".

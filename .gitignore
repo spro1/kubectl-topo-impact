@@ -1,4 +1,4 @@
-/kubectl-topo
+/kubectl-topo_impact
 /bin/
 *.test
 .DS_Store

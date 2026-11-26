@@ -1,4 +1,4 @@
-// kubectl-topo: evidence-backed Kubernetes relationship graph, impact analysis and broken-reference checks.
+// topo-impact: evidence-backed Kubernetes relationship graph, impact analysis and broken-reference checks.
 package main
 
 import (
@@ -32,15 +32,15 @@ func init() { // `go install …@vX.Y.Z` carries the module version but no -ldfl
 }
 
 var usage = map[string]string{
-	"en": `kubectl topo - Kubernetes relationship graph with evidence and impact analysis
+	"en": `kubectl topo-impact - Kubernetes relationship graph with evidence and impact analysis
 
 Usage:
-  kubectl topo serve  [-n NS] [--port 7070] [--open]          web UI on 127.0.0.1
-  kubectl topo scan   [-n NS | -A] [-o json|dot|mermaid|html] [--output FILE]
-  kubectl topo graph  KIND/NAME [--depth 2] [--direction up|down|both] [-o json|dot|mermaid|html]
-  kubectl topo impact KIND/NAME [--action delete|change|unavailable] [--depth 4] [-o text|json]
-  kubectl topo check  [-n NS] [-o text|json]                   exits 1 when problems are found
-  kubectl topo version
+  kubectl topo-impact serve  [-n NS] [--port 7070] [--open]          web UI on 127.0.0.1
+  kubectl topo-impact scan   [-n NS | -A] [-o json|dot|mermaid|html] [--output FILE]
+  kubectl topo-impact graph  KIND/NAME [--depth 2] [--direction up|down|both] [-o json|dot|mermaid|html]
+  kubectl topo-impact impact KIND/NAME [--action delete|change|unavailable] [--depth 4] [-o text|json]
+  kubectl topo-impact check  [-n NS] [-o text|json]                   exits 1 when problems are found
+  kubectl topo-impact version
 
 Source (all commands):
   --kubeconfig, --context, -n/--namespace, -A/--all-namespaces, --secrets=none|metadata
@@ -49,15 +49,15 @@ Source (all commands):
 Language:
   --lang en|ko   (or KUBECTL_TOPO_LANG); default en
 `,
-	"ko": `kubectl topo - 근거가 붙은 Kubernetes 관계 그래프와 영향 분석
+	"ko": `kubectl topo-impact - 근거가 붙은 Kubernetes 관계 그래프와 영향 분석
 
 사용법:
-  kubectl topo serve  [-n NS] [--port 7070] [--open]          127.0.0.1에서 웹 UI 실행
-  kubectl topo scan   [-n NS | -A] [-o json|dot|mermaid|html] [--output FILE]
-  kubectl topo graph  KIND/NAME [--depth 2] [--direction up|down|both] [-o json|dot|mermaid|html]
-  kubectl topo impact KIND/NAME [--action delete|change|unavailable] [--depth 4] [-o text|json]
-  kubectl topo check  [-n NS] [-o text|json]                   문제가 있으면 exit 1
-  kubectl topo version
+  kubectl topo-impact serve  [-n NS] [--port 7070] [--open]          127.0.0.1에서 웹 UI 실행
+  kubectl topo-impact scan   [-n NS | -A] [-o json|dot|mermaid|html] [--output FILE]
+  kubectl topo-impact graph  KIND/NAME [--depth 2] [--direction up|down|both] [-o json|dot|mermaid|html]
+  kubectl topo-impact impact KIND/NAME [--action delete|change|unavailable] [--depth 4] [-o text|json]
+  kubectl topo-impact check  [-n NS] [-o text|json]                   문제가 있으면 exit 1
+  kubectl topo-impact version
 
 입력 (모든 명령):
   --kubeconfig, --context, -n/--namespace, -A/--all-namespaces, --secrets=none|metadata

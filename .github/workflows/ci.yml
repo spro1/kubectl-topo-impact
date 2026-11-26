@@ -43,4 +43,4 @@ jobs:
         with:
           go-version-file: go.mod
       - run: make chart # helm is preinstalled on GitHub-hosted runners
-      - run: docker build --build-arg VERSION=ci -t kubectl-topo:ci . && docker run --rm kubectl-topo:ci version
+      - run: docker build --build-arg VERSION=ci -t topo-impact:ci . && docker run --rm topo-impact:ci version

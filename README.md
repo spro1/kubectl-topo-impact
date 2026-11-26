@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/images/logo.svg" width="88" alt="kubectl-topo logo">
+<img src="docs/images/logo.svg" width="88" alt="topo-impact logo">
 
-# kubectl-topo
+# topo-impact
 
 **See why your Kubernetes resources are connected, and what breaks before you change them.**
 
@@ -20,20 +20,20 @@
 [Docs](#documentation) ·
 [한국어](README.ko.md)
 
-<img src="docs/images/universe.jpg" alt="kubectl-topo: the cluster as a universe of namespace galaxies" width="100%">
+<img src="docs/images/universe.jpg" alt="topo-impact: the cluster as a universe of namespace galaxies" width="100%">
 
 </div>
 
 ---
 
-## Why kubectl-topo?
+## Why topo-impact?
 
 Plenty of tools draw a graph of Kubernetes resources. When you are about to delete a
 ConfigMap or drain a node, though, a picture is not enough. You need to know **which
 field** creates each link, **what will actually break**, and **what the tool could not
 see**.
 
-kubectl-topo answers those questions from the terminal, from CI, or from a local web dashboard.
+topo-impact answers those questions from the terminal, from CI, or from a local web dashboard.
 
 ## Features
 
@@ -73,13 +73,13 @@ Pick your OS (`darwin`, `linux`) and architecture (`amd64`, `arm64`) from the
 
 ```sh
 VERSION=0.1.1 OS=darwin ARCH=arm64
-curl -fsSLO https://github.com/spro1/k8s-topology-viewer/releases/download/v$VERSION/kubectl-topo_${VERSION}_${OS}_${ARCH}.tar.gz
-tar -xzf kubectl-topo_${VERSION}_${OS}_${ARCH}.tar.gz
-sudo install kubectl-topo_${VERSION}_${OS}_${ARCH}/kubectl-topo /usr/local/bin/
-kubectl topo version
+curl -fsSLO https://github.com/spro1/k8s-topology-viewer/releases/download/v$VERSION/kubectl-topo_impact_${VERSION}_${OS}_${ARCH}.tar.gz
+tar -xzf kubectl-topo_impact_${VERSION}_${OS}_${ARCH}.tar.gz
+sudo install kubectl-topo_impact_${VERSION}_${OS}_${ARCH}/kubectl-topo_impact /usr/local/bin/
+kubectl topo-impact version
 ```
 
-Windows: download the `windows_amd64.zip` archive and put `kubectl-topo.exe` on your `PATH`.
+Windows: download the `windows_amd64.zip` archive and put `kubectl-topo_impact.exe` on your `PATH`.
 Every archive is listed in `checksums.txt` (SHA-256).
 
 ### Option 2: build from source
@@ -87,44 +87,44 @@ Every archive is listed in `checksums.txt` (SHA-256).
 ```sh
 git clone https://github.com/spro1/k8s-topology-viewer.git
 cd k8s-topology-viewer
-make install                 # builds bin/kubectl-topo and installs to /usr/local/bin
+make install                 # builds bin/kubectl-topo_impact and installs to /usr/local/bin
 # or: make install PREFIX=$HOME/.local
 ```
 
 ### Option 3: `go install`
 
 ```sh
-go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo@latest
+go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo_impact@latest
 ```
 
 ### Option 4: in the cluster with Helm
 
 ```sh
-helm install topo oci://ghcr.io/spro1/charts/kubectl-topo -n kube-topology-viewer --create-namespace
-kubectl -n kube-topology-viewer port-forward deploy/topo-kubectl-topo 7070
+helm install topo-impact oci://ghcr.io/spro1/charts/topo-impact -n kube-topology-viewer --create-namespace
+kubectl -n kube-topology-viewer port-forward deploy/topo-impact 7070
 # open http://127.0.0.1:7070
 ```
 
 The chart runs one read-only Pod (distroless, non-root, read-only root filesystem) with its own
 ServiceAccount and the read-only ClusterRole. The UI has no login, so it listens on 127.0.0.1
 inside the Pod and there is no Service or Ingress: only people allowed to `port-forward` in that
-namespace can open it. Values: [`deploy/helm/kubectl-topo`](deploy/helm/kubectl-topo/README.md).
+namespace can open it. Values: [`deploy/helm/topo-impact`](deploy/helm/topo-impact/README.md).
 Images and charts are published to GHCR when a `v*` tag is pushed.
 
 ### Use it as a kubectl plugin
 
-Any executable named `kubectl-topo` on your `PATH` becomes `kubectl topo`:
+Any executable named `kubectl-topo_impact` on your `PATH` becomes `kubectl topo-impact`:
 
 ```sh
-kubectl plugin list | grep topo     # → /usr/local/bin/kubectl-topo
-kubectl topo version
+kubectl plugin list | grep topo     # → /usr/local/bin/kubectl-topo_impact
+kubectl topo-impact version
 ```
 
 <details>
 <summary><b>Uninstall</b></summary>
 
 ```sh
-make uninstall          # or: rm "$(command -v kubectl-topo)"
+make uninstall          # or: rm "$(command -v kubectl-topo_impact)"
 ```
 </details>
 
@@ -132,16 +132,16 @@ make uninstall          # or: rm "$(command -v kubectl-topo)"
 
 ```sh
 # 0. No cluster at hand? Explore the fictional demo cluster
-kubectl topo serve -f examples/demo/ --open
+kubectl topo-impact serve -f examples/demo/ --open
 
 # 1. Open the dashboard: the whole cluster as a universe → http://127.0.0.1:7070
-kubectl topo serve -n production --open
+kubectl topo-impact serve -n production --open
 
 # 2. Ask what happens before you change something
-kubectl topo impact configmap/api-config -n production --action change
+kubectl topo-impact impact configmap/api-config -n production --action change
 
 # 3. Find broken references (exit code 1 if any)
-kubectl topo check -A
+kubectl topo-impact check -A
 ```
 
 ## Usage guide
@@ -149,7 +149,7 @@ kubectl topo check -A
 ### Explore in the browser
 
 ```sh
-kubectl topo serve -n production --open        # --port 8080 to change the port
+kubectl topo-impact serve -n production --open        # --port 8080 to change the port
 ```
 
 Click a resource to see its relations and their evidence; double-click to focus;
@@ -159,13 +159,13 @@ press **What if… Deleted / Changed / Unavailable** to see the blast radius. `/
 ### Impact analysis
 
 ```sh
-kubectl topo impact deploy/api -n production --action delete
-kubectl topo impact node/worker-1 --action unavailable
-kubectl topo impact secret/db-credentials -n production --action change -o json
+kubectl topo-impact impact deploy/api -n production --action delete
+kubectl topo-impact impact node/worker-1 --action unavailable
+kubectl topo-impact impact secret/db-credentials -n production --action change -o json
 ```
 
 ```text
-$ kubectl topo impact deploy/api -n production --action delete
+$ kubectl topo-impact impact deploy/api -n production --action delete
 Target  Deployment production/api  (delete)
 
 Direct impact
@@ -198,9 +198,9 @@ treated as safe. Rules and severities: [docs/impact-analysis.md](docs/impact-ana
 ### Check for broken references
 
 ```sh
-kubectl topo check -n production
-kubectl topo check -A --secrets=metadata     # also verify that referenced Secrets exist
-kubectl topo check -f ./k8s/                 # manifests, before kubectl apply
+kubectl topo-impact check -n production
+kubectl topo-impact check -A --secrets=metadata     # also verify that referenced Secrets exist
+kubectl topo-impact check -f ./k8s/                 # manifests, before kubectl apply
 ```
 
 ```text
@@ -214,22 +214,22 @@ In CI:
 
 ```yaml
 - name: Check Kubernetes manifests
-  run: kubectl-topo check -f deploy/
+  run: kubectl-topo_impact check -f deploy/
 ```
 
 ### Export
 
 ```sh
-kubectl topo scan -n production -o json   > topo.json      # stable schema v1alpha1
-kubectl topo scan -n production -o mermaid                  # paste into Markdown
-kubectl topo graph deploy/api -n production --depth 2 -o dot | dot -Tsvg > api.svg
-kubectl topo scan -n production -o html --output topo.html # offline dashboard, one file
+kubectl topo-impact scan -n production -o json   > topo.json      # stable schema v1alpha1
+kubectl topo-impact scan -n production -o mermaid                  # paste into Markdown
+kubectl topo-impact graph deploy/api -n production --depth 2 -o dot | dot -Tsvg > api.svg
+kubectl topo-impact scan -n production -o html --output topo.html # offline dashboard, one file
 ```
 
 ### Language
 
 ```sh
-kubectl topo check --lang ko
+kubectl topo-impact check --lang ko
 export KUBECTL_TOPO_LANG=ko         # default for every command
 ```
 
@@ -261,7 +261,7 @@ Full reference: [docs/cli.md](docs/cli.md).
 
 ## Permissions
 
-kubectl-topo only reads, and works with partial access: kinds it cannot list are skipped
+topo-impact only reads, and works with partial access: kinds it cannot list are skipped
 and shown as *forbidden*.
 
 To run it under a dedicated, read-only identity:
@@ -275,7 +275,7 @@ kubectl apply -f deploy/rbac/clusterrole-readonly.yaml      # ClusterRole + bind
 TOKEN=$(kubectl create token kube-topology-viewer -n kube-topology-viewer --duration=8h)
 kubectl config set-credentials topo-readonly --token="$TOKEN"
 kubectl config set-context topo-readonly --cluster="$(kubectl config view --minify -o jsonpath='{.clusters[0].name}')" --user=topo-readonly
-kubectl topo check -A --context topo-readonly
+kubectl topo-impact check -A --context topo-readonly
 ```
 
 Optional: [`clusterrole-secrets-metadata.yaml`](deploy/rbac/clusterrole-secrets-metadata.yaml)
@@ -303,7 +303,7 @@ More: [docs/architecture.md](docs/architecture.md).
 
 ## Comparison
 
-|  | kubectl-topo | Headlamp | KubeView | kubectl tree |
+|  | topo-impact | Headlamp | KubeView | kubectl tree |
 |---|:-:|:-:|:-:|:-:|
 | Relationship graph | ✅ | ✅ | ✅ | ownership only |
 | Field-level evidence per edge | ✅ | – | – | – |
@@ -313,7 +313,7 @@ More: [docs/architecture.md](docs/architecture.md).
 | Runs without Secret access | ✅ | depends on role | needs Secrets | ✅ |
 | Resource editing | – | ✅ | – | – |
 
-kubectl-topo is not a general-purpose dashboard. Pair it with one.
+topo-impact is not a general-purpose dashboard. Pair it with one.
 
 ## Limits
 
@@ -360,7 +360,7 @@ No. It only issues list requests, identified by the User-Agent
 <details>
 <summary><b>Why are my Secret references "unverified"?</b></summary>
 
-By default kubectl-topo does not read Secrets at all. Use `--secrets=metadata` with the
+By default topo-impact does not read Secrets at all. Use `--secrets=metadata` with the
 optional role to verify that they exist. Secret data is never requested.
 </details>
 

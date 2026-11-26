@@ -9,10 +9,10 @@ COPY pkg ./pkg
 ARG VERSION=dev
 # The version comes from a git tag; refuse anything but a plain version string before it reaches the shell.
 RUN case "$VERSION" in *[!A-Za-z0-9._+-]*|"") echo "invalid VERSION" >&2; exit 1;; esac && \
-    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/kubectl-topo ./cmd/kubectl-topo
+    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/kubectl-topo_impact ./cmd/kubectl-topo_impact
 
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
-COPY --from=build /out/kubectl-topo /kubectl-topo
+COPY --from=build /out/kubectl-topo_impact /kubectl-topo_impact
 USER 65532:65532
-ENTRYPOINT ["/kubectl-topo"]
+ENTRYPOINT ["/kubectl-topo_impact"]
 CMD ["serve", "--port", "7070"]

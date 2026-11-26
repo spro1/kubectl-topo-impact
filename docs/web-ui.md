@@ -1,12 +1,12 @@
 # Web UI
 
 ```sh
-kubectl topo serve -n production --open
+kubectl topo-impact serve -n production --open
 ```
 
 ![Impact analysis in the web UI](images/impact.jpg)
 
-Screenshots use the fictional demo cluster in [`examples/demo`](../examples/demo): try it with `kubectl topo serve -f examples/demo/`.
+Screenshots use the fictional demo cluster in [`examples/demo`](../examples/demo): try it with `kubectl topo-impact serve -f examples/demo/`.
 
 The UI is one HTML file embedded in the binary (`pkg/web/index.html`): no npm build, no
 CDN, no external fonts. The same page powers `-o html`, an offline snapshot.
@@ -60,7 +60,7 @@ Switch with the *Systems / Flow* toggle at the bottom right of the canvas; the c
   Double-click or *Show individual Pods* to expand.
 - **Readiness bar**: workloads show ready/desired replicas as a bar under the name.
 - **Lanes**: each lane is a tinted band; its title and count stay pinned at the top of
-  the canvas at any zoom. Kinds kubectl-topo does not model (CRDs such as `Prometheus`,
+  the canvas at any zoom. Kinds topo-impact does not model (CRDs such as `Prometheus`,
   usually operators that own workloads) get their own *Operators · CRD* lane.
 - **Light pulses** travel along request paths; during impact analysis they turn red
   along the blast radius. Disabled with `prefers-reduced-motion`.

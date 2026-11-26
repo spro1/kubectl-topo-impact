@@ -1,5 +1,5 @@
 image:
-  repository: ghcr.io/spro1/kubectl-topo
+  repository: ghcr.io/spro1/topo-impact
   # Defaults to the chart's appVersion.
   tag: ""
   pullPolicy: IfNotPresent

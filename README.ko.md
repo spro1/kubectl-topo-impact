@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/images/logo.svg" width="88" alt="kubectl-topo 로고">
+<img src="docs/images/logo.svg" width="88" alt="topo-impact 로고">
 
-# kubectl-topo
+# topo-impact
 
 **Kubernetes 리소스가 왜 연결됐는지 보여 주고, 바꾸기 전에 무엇이 깨지는지 알려 줍니다.**
 
@@ -20,19 +20,19 @@
 [문서](#문서) ·
 [English](README.md)
 
-<img src="docs/images/universe-ko.jpg" alt="kubectl-topo 클러스터 우주 화면" width="100%">
+<img src="docs/images/universe-ko.jpg" alt="topo-impact 클러스터 우주 화면" width="100%">
 
 </div>
 
 ---
 
-## 왜 kubectl-topo인가?
+## 왜 topo-impact인가?
 
 Kubernetes 리소스 관계를 그림으로 보여 주는 도구는 많습니다. 하지만 ConfigMap을 지우거나 노드를
 drain하기 직전에 필요한 것은 그림이 아니라 답입니다. **어떤 필드** 때문에 연결됐는지, **실제로 무엇이
 깨지는지**, 그리고 **도구가 보지 못한 것은 무엇인지** 알아야 합니다.
 
-kubectl-topo는 터미널, CI, 로컬 웹 대시보드에서 이 질문에 답합니다.
+topo-impact는 터미널, CI, 로컬 웹 대시보드에서 이 질문에 답합니다.
 
 ## 기능
 
@@ -72,13 +72,13 @@ Pod → Node.
 
 ```sh
 VERSION=0.1.1 OS=darwin ARCH=arm64
-curl -fsSLO https://github.com/spro1/k8s-topology-viewer/releases/download/v$VERSION/kubectl-topo_${VERSION}_${OS}_${ARCH}.tar.gz
-tar -xzf kubectl-topo_${VERSION}_${OS}_${ARCH}.tar.gz
-sudo install kubectl-topo_${VERSION}_${OS}_${ARCH}/kubectl-topo /usr/local/bin/
-kubectl topo version
+curl -fsSLO https://github.com/spro1/k8s-topology-viewer/releases/download/v$VERSION/kubectl-topo_impact_${VERSION}_${OS}_${ARCH}.tar.gz
+tar -xzf kubectl-topo_impact_${VERSION}_${OS}_${ARCH}.tar.gz
+sudo install kubectl-topo_impact_${VERSION}_${OS}_${ARCH}/kubectl-topo_impact /usr/local/bin/
+kubectl topo-impact version
 ```
 
-Windows는 `windows_amd64.zip`을 받아 `kubectl-topo.exe`를 `PATH`에 두세요.
+Windows는 `windows_amd64.zip`을 받아 `kubectl-topo_impact.exe`를 `PATH`에 두세요.
 모든 파일의 SHA-256은 `checksums.txt`에 있습니다.
 
 ### 방법 2: 소스에서 빌드
@@ -86,44 +86,44 @@ Windows는 `windows_amd64.zip`을 받아 `kubectl-topo.exe`를 `PATH`에 두세�
 ```sh
 git clone https://github.com/spro1/k8s-topology-viewer.git
 cd k8s-topology-viewer
-make install                 # bin/kubectl-topo 빌드 후 /usr/local/bin에 설치
+make install                 # bin/kubectl-topo_impact 빌드 후 /usr/local/bin에 설치
 # 또는: make install PREFIX=$HOME/.local
 ```
 
 ### 방법 3: `go install`
 
 ```sh
-go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo@latest
+go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo_impact@latest
 ```
 
 ### 방법 4: Helm으로 클러스터에 설치
 
 ```sh
-helm install topo oci://ghcr.io/spro1/charts/kubectl-topo -n kube-topology-viewer --create-namespace
-kubectl -n kube-topology-viewer port-forward deploy/topo-kubectl-topo 7070
+helm install topo-impact oci://ghcr.io/spro1/charts/topo-impact -n kube-topology-viewer --create-namespace
+kubectl -n kube-topology-viewer port-forward deploy/topo-impact 7070
 # http://127.0.0.1:7070 접속
 ```
 
 차트는 읽기 전용 Pod 하나(distroless, non-root, 읽기 전용 루트 파일시스템)를 전용 ServiceAccount와
 읽기 전용 ClusterRole로 실행합니다. UI에 로그인이 없으므로 Pod 안의 127.0.0.1에서만 열리고 Service나
 Ingress를 만들지 않습니다. 그 네임스페이스에서 `port-forward` 권한이 있는 사람만 볼 수 있습니다.
-설정값은 [`deploy/helm/kubectl-topo`](deploy/helm/kubectl-topo/README.md)를 보세요. `v*` 태그를 푸시하면
+설정값은 [`deploy/helm/topo-impact`](deploy/helm/topo-impact/README.md)를 보세요. `v*` 태그를 푸시하면
 이미지와 차트가 GHCR에 게시됩니다.
 
 ### kubectl 플러그인으로 사용
 
-`PATH`에 있는 `kubectl-topo` 실행 파일은 자동으로 `kubectl topo`가 됩니다.
+`PATH`에 있는 `kubectl-topo_impact` 실행 파일은 자동으로 `kubectl topo-impact`가 됩니다.
 
 ```sh
-kubectl plugin list | grep topo     # → /usr/local/bin/kubectl-topo
-kubectl topo version
+kubectl plugin list | grep topo     # → /usr/local/bin/kubectl-topo_impact
+kubectl topo-impact version
 ```
 
 <details>
 <summary><b>제거</b></summary>
 
 ```sh
-make uninstall          # 또는: rm "$(command -v kubectl-topo)"
+make uninstall          # 또는: rm "$(command -v kubectl-topo_impact)"
 ```
 </details>
 
@@ -133,16 +133,16 @@ make uninstall          # 또는: rm "$(command -v kubectl-topo)"
 export KUBECTL_TOPO_LANG=ko                 # 한국어 출력 (기본은 영어)
 
 # 0. 클러스터가 없다면 가상의 데모 클러스터로 체험
-kubectl topo serve -f examples/demo/ --open
+kubectl topo-impact serve -f examples/demo/ --open
 
 # 1. 대시보드 열기: 클러스터 전체를 우주로 → http://127.0.0.1:7070
-kubectl topo serve -n production --open
+kubectl topo-impact serve -n production --open
 
 # 2. 바꾸기 전에 영향 확인
-kubectl topo impact configmap/api-config -n production --action change
+kubectl topo-impact impact configmap/api-config -n production --action change
 
 # 3. 깨진 참조 찾기 (있으면 exit 1)
-kubectl topo check -A
+kubectl topo-impact check -A
 ```
 
 ## 사용 가이드
@@ -150,7 +150,7 @@ kubectl topo check -A
 ### 브라우저에서 탐색
 
 ```sh
-kubectl topo serve -n production --open        # 포트 변경: --port 8080
+kubectl topo-impact serve -n production --open        # 포트 변경: --port 8080
 ```
 
 리소스를 클릭하면 관계와 근거가, 더블클릭하면 해당 리소스 중심의 포커스 보기가 나옵니다.
@@ -160,9 +160,9 @@ kubectl topo serve -n production --open        # 포트 변경: --port 8080
 ### 영향 분석
 
 ```sh
-kubectl topo impact deploy/api -n production --action delete
-kubectl topo impact node/worker-1 --action unavailable
-kubectl topo impact secret/db-credentials -n production --action change -o json
+kubectl topo-impact impact deploy/api -n production --action delete
+kubectl topo-impact impact node/worker-1 --action unavailable
+kubectl topo-impact impact secret/db-credentials -n production --action change -o json
 ```
 
 규칙이 없는 의존 리소스는 안전한 것으로 처리하지 않고 **분석하지 않음**으로 표시합니다.
@@ -171,13 +171,13 @@ kubectl topo impact secret/db-credentials -n production --action change -o json
 ### 깨진 참조 검사
 
 ```sh
-kubectl topo check -n production
-kubectl topo check -A --secrets=metadata     # 참조된 Secret의 존재 여부까지 확인
-kubectl topo check -f ./k8s/                 # kubectl apply 전 매니페스트 검사
+kubectl topo-impact check -n production
+kubectl topo-impact check -A --secrets=metadata     # 참조된 Secret의 존재 여부까지 확인
+kubectl topo-impact check -f ./k8s/                 # kubectl apply 전 매니페스트 검사
 ```
 
 ```text
-$ kubectl topo check -f pkg/topo/testdata/fixture.yaml --lang ko
+$ kubectl topo-impact check -f pkg/topo/testdata/fixture.yaml --lang ko
 DANGLING       Deployment/production/worker  REFERENCES ConfigMap/missing-config 없음  [spec.template.spec.volumes[1].configMap]
 NOT-PERMITTED  HTTPRoute/production/web  ROUTES_TO Service/shared: shared namespace에 이 참조를 허용하는 ReferenceGrant가 없음  [spec.rules[0].backendRefs[1]]
 NO-BACKENDS    Service/production/orphan  selector와 일치하는 Pod가 없음  [spec.selector]
@@ -188,22 +188,22 @@ CI 예시:
 
 ```yaml
 - name: Kubernetes 매니페스트 검사
-  run: kubectl-topo check -f deploy/
+  run: kubectl-topo_impact check -f deploy/
 ```
 
 ### 내보내기
 
 ```sh
-kubectl topo scan -n production -o json   > topo.json      # 안정 스키마 v1alpha1
-kubectl topo scan -n production -o mermaid                  # Markdown에 붙여 넣기
-kubectl topo graph deploy/api -n production --depth 2 -o dot | dot -Tsvg > api.svg
-kubectl topo scan -n production -o html --output topo.html # 오프라인 대시보드 단일 파일
+kubectl topo-impact scan -n production -o json   > topo.json      # 안정 스키마 v1alpha1
+kubectl topo-impact scan -n production -o mermaid                  # Markdown에 붙여 넣기
+kubectl topo-impact graph deploy/api -n production --depth 2 -o dot | dot -Tsvg > api.svg
+kubectl topo-impact scan -n production -o html --output topo.html # 오프라인 대시보드 단일 파일
 ```
 
 ### 언어
 
 ```sh
-kubectl topo check --lang ko
+kubectl topo-impact check --lang ko
 export KUBECTL_TOPO_LANG=ko         # 모든 명령의 기본값
 ```
 
@@ -234,7 +234,7 @@ export KUBECTL_TOPO_LANG=ko         # 모든 명령의 기본값
 
 ## 권한 설정
 
-kubectl-topo는 읽기만 하며, 권한이 일부만 있어도 동작합니다. 조회할 수 없는 리소스는 건너뛰고
+topo-impact는 읽기만 하며, 권한이 일부만 있어도 동작합니다. 조회할 수 없는 리소스는 건너뛰고
 *권한 없음*으로 표시합니다.
 
 전용 읽기 전용 계정으로 실행하는 방법:
@@ -248,7 +248,7 @@ kubectl apply -f deploy/rbac/clusterrole-readonly.yaml      # ClusterRole + 바�
 TOKEN=$(kubectl create token kube-topology-viewer -n kube-topology-viewer --duration=8h)
 kubectl config set-credentials topo-readonly --token="$TOKEN"
 kubectl config set-context topo-readonly --cluster="$(kubectl config view --minify -o jsonpath='{.clusters[0].name}')" --user=topo-readonly
-kubectl topo check -A --context topo-readonly
+kubectl topo-impact check -A --context topo-readonly
 ```
 
 선택 사항인 [`clusterrole-secrets-metadata.yaml`](deploy/rbac/clusterrole-secrets-metadata.yaml)을
@@ -276,7 +276,7 @@ flowchart LR
 
 ## 비교
 
-|  | kubectl-topo | Headlamp | KubeView | kubectl tree |
+|  | topo-impact | Headlamp | KubeView | kubectl tree |
 |---|:-:|:-:|:-:|:-:|
 | 관계 그래프 | ✅ | ✅ | ✅ | 소유 관계만 |
 | 엣지별 필드 근거 | ✅ | – | – | – |
@@ -286,7 +286,7 @@ flowchart LR
 | Secret 권한 없이 동작 | ✅ | 역할에 따라 | Secret 필요 | ✅ |
 | 리소스 편집 | – | ✅ | – | – |
 
-kubectl-topo는 범용 대시보드가 아닙니다. 기존 대시보드와 함께 쓰는 도구입니다.
+topo-impact는 범용 대시보드가 아닙니다. 기존 대시보드와 함께 쓰는 도구입니다.
 
 ## 한계
 

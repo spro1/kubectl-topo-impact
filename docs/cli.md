@@ -1,6 +1,6 @@
 # CLI reference
 
-The binary is `kubectl-topo`; on `PATH` it is also `kubectl topo`. Flags may come before
+The binary is `kubectl-topo_impact`; on `PATH` it is also `kubectl topo-impact`. Flags may come before
 or after the positional argument (`impact cm/x -n prod` and `impact -n prod cm/x` are the
 same).
 
@@ -9,7 +9,7 @@ same).
 ### `serve`
 
 ```sh
-kubectl topo serve [-n NS] [--port 7070] [--open]
+kubectl topo-impact serve [-n NS] [--port 7070] [--open]
 ```
 
 Starts the web UI on `127.0.0.1:PORT` (never on other interfaces). `--port 0` picks a
@@ -22,7 +22,7 @@ is a view of the same graph. Stop with Ctrl+C. See [web-ui.md](web-ui.md).
 ### `scan`
 
 ```sh
-kubectl topo scan [-n NS | -A] [-o json|dot|mermaid|html] [--output FILE]
+kubectl topo-impact scan [-n NS | -A] [-o json|dot|mermaid|html] [--output FILE]
 ```
 
 Outputs the whole graph. With one namespace, cluster-scoped objects are kept only when
@@ -31,7 +31,7 @@ something in the namespace references them.
 ### `graph`
 
 ```sh
-kubectl topo graph KIND/NAME [--depth 2] [--direction up|down|both] [-o json|dot|mermaid|html]
+kubectl topo-impact graph KIND/NAME [--depth 2] [--direction up|down|both] [-o json|dot|mermaid|html]
 ```
 
 Neighborhood of one resource. `down` follows outgoing edges (Deployment → ReplicaSet →
@@ -40,7 +40,7 @@ Pod), `up` incoming ones, `both` (default) either.
 ### `impact`
 
 ```sh
-kubectl topo impact KIND/NAME [--action delete|change|unavailable] [--depth 4] [-o text|json]
+kubectl topo-impact impact KIND/NAME [--action delete|change|unavailable] [--depth 4] [-o text|json]
 ```
 
 Default action `delete`. See [impact-analysis.md](impact-analysis.md).
@@ -48,7 +48,7 @@ Default action `delete`. See [impact-analysis.md](impact-analysis.md).
 ### `check`
 
 ```sh
-kubectl topo check [-n NS | -A] [-o text|json]
+kubectl topo-impact check [-n NS | -A] [-o text|json]
 ```
 
 Reports `dangling` references (not when every reference is `optional`), `owner-missing`,
@@ -58,7 +58,7 @@ Unverifiable references are counted, not reported.
 
 ### `version`, `help`
 
-`kubectl topo version`, `kubectl topo --help`.
+`kubectl topo-impact version`, `kubectl topo-impact --help`.
 
 ## Resource references
 
@@ -138,7 +138,7 @@ collected) go to stderr.
 
 ```yaml
 - name: Check manifests for broken references
-  run: kubectl-topo check -f deploy/ -o json > topo-check.json
+  run: kubectl-topo_impact check -f deploy/ -o json > topo-check.json
 ```
 
 A non-zero exit fails the step. Note that in file mode a reference to a kind that is
