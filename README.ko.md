@@ -71,7 +71,7 @@ Pod → Node.
 아키텍처(`amd64`, `arm64`)에 맞는 파일을 받습니다.
 
 ```sh
-VERSION=0.1.1 OS=darwin ARCH=arm64
+VERSION=0.2.0 OS=darwin ARCH=arm64
 curl -fsSLO https://github.com/spro1/k8s-topology-viewer/releases/download/v$VERSION/kubectl-topo_impact_${VERSION}_${OS}_${ARCH}.tar.gz
 tar -xzf kubectl-topo_impact_${VERSION}_${OS}_${ARCH}.tar.gz
 sudo install kubectl-topo_impact_${VERSION}_${OS}_${ARCH}/kubectl-topo_impact /usr/local/bin/
