@@ -66,7 +66,23 @@ claims · HPA → workload · PDB → Pod · Pod → Node.
 - `kubectl` access to a cluster (or just manifest files)
 - Read access to the kinds above; see [Permissions](#permissions)
 
-### Option 1: build from source (recommended)
+### Option 1: download a binary (no Go needed)
+
+Pick your OS (`darwin`, `linux`) and architecture (`amd64`, `arm64`) from the
+[latest release](https://github.com/spro1/k8s-topology-viewer/releases/latest):
+
+```sh
+VERSION=0.1.1 OS=darwin ARCH=arm64
+curl -fsSLO https://github.com/spro1/k8s-topology-viewer/releases/download/v$VERSION/kubectl-topo_${VERSION}_${OS}_${ARCH}.tar.gz
+tar -xzf kubectl-topo_${VERSION}_${OS}_${ARCH}.tar.gz
+sudo install kubectl-topo_${VERSION}_${OS}_${ARCH}/kubectl-topo /usr/local/bin/
+kubectl topo version
+```
+
+Windows: download the `windows_amd64.zip` archive and put `kubectl-topo.exe` on your `PATH`.
+Every archive is listed in `checksums.txt` (SHA-256).
+
+### Option 2: build from source
 
 ```sh
 git clone https://github.com/spro1/k8s-topology-viewer.git
@@ -75,13 +91,13 @@ make install                 # builds bin/kubectl-topo and installs to /usr/loca
 # or: make install PREFIX=$HOME/.local
 ```
 
-### Option 2: `go install`
+### Option 3: `go install`
 
 ```sh
 go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo@latest
 ```
 
-### Option 3: in the cluster with Helm
+### Option 4: in the cluster with Helm
 
 ```sh
 helm install topo oci://ghcr.io/spro1/charts/kubectl-topo -n kube-topology-viewer --create-namespace

@@ -154,6 +154,7 @@ footer a { color: var(--dust); }
         <p class="lede" data-i18n="lede">kubectl-topo turns a cluster into a universe you can reason about. Every link shows the field it came from, every change can be dry-run for impact, and broken references fail your CI before they fail production.</p>
         <div class="ctas">
           <div class="cmd"><code id="install">kubectl topo serve -f examples/demo/ --open</code><button class="copy" type="button" data-copy="install" data-i18n="copy">Copy</button></div>
+          <a class="ghost" href="demo/" data-i18n="ctaDemo">Live demo →</a>
           <a class="ghost" href="#start" data-i18n="ctaInstall">Install guide ↓</a>
         </div>
       </div>
@@ -253,6 +254,7 @@ footer a { color: var(--dust); }
         <div class="step"><h3 data-i18n="s1">Install</h3>
 <pre class="term"><span class="p">$</span> <span class="c">go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo@latest</span>
 <span class="p">$</span> <span class="c">kubectl topo version</span>
+<span class="p"># or a binary: github.com/spro1/k8s-topology-viewer/releases</span>
 <span class="p"># or in the cluster</span>
 <span class="p">$</span> <span class="c">helm install topo oci://ghcr.io/spro1/charts/kubectl-topo</span></pre></div>
         <div class="step"><h3 data-i18n="s2">Explore</h3>
@@ -320,7 +322,7 @@ const T = {
     eyebrow: "쿠버네티스 토폴로지 · 읽기 전용",
     h1: "리소스가 <em>왜</em> 연결됐는지 보고, 바꾸기 전에 무엇이 깨지는지 확인하세요.",
     lede: "kubectl-topo는 클러스터를 하나의 우주로 그려 줍니다. 모든 연결에는 그 근거가 된 필드가 붙고, 변경은 미리 영향을 시험해 볼 수 있으며, 깨진 참조는 운영 환경보다 CI에서 먼저 걸러집니다.",
-    copy: "복사", ctaInstall: "설치 안내 ↓",
+    copy: "복사", ctaInstall: "설치 안내 ↓", ctaDemo: "라이브 데모 →",
     capUniverse: "우주 화면 · 네임스페이스 5개, 노드 3개, 문제 3건 (데모 클러스터)",
     altUniverse: "우주 화면: 네임스페이스 5개가 노드 3개로 이루어진 코어 주위에 은하로 그려지고, 문제가 있는 은하 2개가 빨갛게 빛납니다.",
     zoomEyebrow: "네 단계 확대", zoomTitle: "클러스터 전체에서 필드 하나까지", zoomLede: "화면 구성이 쿠버네티스 계층을 그대로 따르므로, 확대하는 것이 곧 질문을 좁히는 것입니다.",

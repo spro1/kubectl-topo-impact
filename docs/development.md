@@ -25,6 +25,8 @@ make vuln       # govulncheck on source and binary; must report nothing
 make install    # PREFIX=/usr/local by default
 make chart      # helm lint + check the chart's RBAC matches deploy/rbac
 make image      # container image with docker or podman
+make dist       # release archives for macOS, Linux, Windows + checksums.txt
+make pages      # regenerate the live demo at docs/demo/ (after UI or demo changes)
 ```
 
 Without make: `go build -o kubectl-topo ./cmd/kubectl-topo`, `go vet ./cmd/... ./pkg/... ./hack/...`,

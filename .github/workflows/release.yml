@@ -1,12 +1,13 @@
 name: release
 
-# Push a tag like v0.1.0 to publish the container image and the Helm chart to GHCR.
+# Push a tag like v0.1.0 to publish binaries to the GitHub release and the
+# container image and Helm chart to GHCR.
 on:
   push:
     tags: ["v*"]
 
 permissions:
-  contents: read
+  contents: write # attach binaries to the release
   packages: write
 
 jobs:
@@ -20,6 +21,16 @@ jobs:
         with:
           go-version-file: go.mod
       - run: make test vuln chart # never publish a build with a known vulnerability
+      - name: Attach binaries to the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          case "$v" in *[!A-Za-z0-9._+-]*|"") echo "invalid tag" >&2; exit 1;; esac
+          make dist VERSION="$v"
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes "Install guide: see README.md."
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber dist/*.tar.gz dist/*.zip dist/checksums.txt
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0

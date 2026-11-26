@@ -65,7 +65,23 @@ Pod → Node.
 - 클러스터에 대한 `kubectl` 접근 (또는 매니페스트 파일만)
 - 위 리소스에 대한 읽기 권한. [권한 설정](#권한-설정) 참고
 
-### 방법 1: 소스에서 빌드 (권장)
+### 방법 1: 실행 파일 내려받기 (Go 불필요)
+
+[최신 릴리스](https://github.com/spro1/k8s-topology-viewer/releases/latest)에서 OS(`darwin`, `linux`)와
+아키텍처(`amd64`, `arm64`)에 맞는 파일을 받습니다.
+
+```sh
+VERSION=0.1.1 OS=darwin ARCH=arm64
+curl -fsSLO https://github.com/spro1/k8s-topology-viewer/releases/download/v$VERSION/kubectl-topo_${VERSION}_${OS}_${ARCH}.tar.gz
+tar -xzf kubectl-topo_${VERSION}_${OS}_${ARCH}.tar.gz
+sudo install kubectl-topo_${VERSION}_${OS}_${ARCH}/kubectl-topo /usr/local/bin/
+kubectl topo version
+```
+
+Windows는 `windows_amd64.zip`을 받아 `kubectl-topo.exe`를 `PATH`에 두세요.
+모든 파일의 SHA-256은 `checksums.txt`에 있습니다.
+
+### 방법 2: 소스에서 빌드
 
 ```sh
 git clone https://github.com/spro1/k8s-topology-viewer.git
@@ -74,13 +90,13 @@ make install                 # bin/kubectl-topo 빌드 후 /usr/local/bin에 설
 # 또는: make install PREFIX=$HOME/.local
 ```
 
-### 방법 2: `go install`
+### 방법 3: `go install`
 
 ```sh
 go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo@latest
 ```
 
-### 방법 3: Helm으로 클러스터에 설치
+### 방법 4: Helm으로 클러스터에 설치
 
 ```sh
 helm install topo oci://ghcr.io/spro1/charts/kubectl-topo -n kube-topology-viewer --create-namespace
