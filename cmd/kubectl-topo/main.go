@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"sort"
 	"strings"
@@ -22,7 +23,13 @@ import (
 	"github.com/spro1/k8s-topology-viewer/pkg/web"
 )
 
-var version = "0.1.0-dev" // set at build time: -ldflags "-X main.version=..."
+var version = "dev" // set at build time: -ldflags "-X main.version=..."
+
+func init() { // `go install …@vX.Y.Z` carries the module version but no -ldflags
+	if bi, ok := debug.ReadBuildInfo(); ok && version == "dev" && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+		version = strings.TrimPrefix(bi.Main.Version, "v")
+	}
+}
 
 var usage = map[string]string{
 	"en": `kubectl topo - Kubernetes relationship graph with evidence and impact analysis
