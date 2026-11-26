@@ -250,11 +250,14 @@ footer a { color: var(--dust); }
       </div>
       <div class="steps">
         <div class="step"><h3 data-i18n="s1">Install</h3>
-<pre class="term"><span class="p">$</span> <span class="c">git clone https://github.com/spro1/k8s-topology-viewer.git</span>
-<span class="p">$</span> <span class="c">cd k8s-topology-viewer && make install</span>
-<span class="p">$</span> <span class="c">kubectl topo version</span></pre></div>
+<pre class="term"><span class="p">$</span> <span class="c">go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo@latest</span>
+<span class="p">$</span> <span class="c">kubectl topo version</span>
+<span class="p"># or in the cluster</span>
+<span class="p">$</span> <span class="c">helm install topo oci://ghcr.io/spro1/charts/kubectl-topo</span></pre></div>
         <div class="step"><h3 data-i18n="s2">Explore</h3>
 <pre class="term"><span class="p">$</span> <span class="c">kubectl topo serve --open</span>          <span class="p"># your cluster</span>
+<span class="p">$</span> <span class="c">git clone https://github.com/spro1/k8s-topology-viewer.git</span>
+<span class="p">$</span> <span class="c">cd k8s-topology-viewer</span>
 <span class="p">$</span> <span class="c">kubectl topo serve -f examples/demo/</span> <span class="p"># demo</span>
 <span class="p">$</span> <span class="c">kubectl topo impact deploy/web -n storefront \
     --action delete -f examples/demo/</span></pre></div>

@@ -80,9 +80,6 @@ make install                 # bin/kubectl-topo 빌드 후 /usr/local/bin에 설
 go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo@latest
 ```
 
-> 저장소가 비공개인 동안에는 `GOPRIVATE=github.com/spro1/*`를 설정하고 `git`이 GitHub에
-> 인증할 수 있어야 합니다.
-
 ### 방법 3: Helm으로 클러스터에 설치
 
 ```sh

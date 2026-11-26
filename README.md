@@ -81,9 +81,6 @@ make install                 # builds bin/kubectl-topo and installs to /usr/loca
 go install github.com/spro1/k8s-topology-viewer/cmd/kubectl-topo@latest
 ```
 
-> While the repository is private, set `GOPRIVATE=github.com/spro1/*` and make sure
-> `git` can authenticate to GitHub.
-
 ### Option 3: in the cluster with Helm
 
 ```sh
