@@ -39,6 +39,9 @@ ConfigMaps are also fetched as metadata only. Literal environment values
 - Binds to `127.0.0.1` only.
 - Rejects requests whose `Host` or `Origin` is not loopback. This blocks DNS-rebinding
   and cross-site requests from pages open in the same browser.
+- Refuses requests a browser marks as coming from another site (`Sec-Fetch-Site`), such as
+  an `<img>` or form pointing at the API. Following a link to the page itself still works;
+  the page cannot be framed (`frame-ancestors 'none'`).
 - `Content-Security-Policy` allows only same-origin requests and inline code; the page
   loads nothing from the network.
 - No authentication: anyone with a shell on the machine can reach the port, with the

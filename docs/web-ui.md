@@ -102,7 +102,7 @@ choice is remembered in the browser. Dark is the default theme; the choice is re
 
 All endpoints are `GET`, JSON, and read-only. They only answer requests whose `Host`
 (and `Origin`, if present) is loopback, and refuse requests a browser marks as coming
-from another site (`Sec-Fetch-Site`).
+from another site (`Sec-Fetch-Site`); only following a link to the page itself is allowed.
 
 | Endpoint | Parameters | Returns |
 |---|---|---|

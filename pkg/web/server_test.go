@@ -68,6 +68,26 @@ func TestCrossSiteRefused(t *testing.T) {
 	}
 }
 
+// Following a link from another site opens the page, but the API and framed loads stay refused.
+func TestCrossSiteLinkOpensPageOnly(t *testing.T) {
+	h := (&Server{DefaultNS: "default"}).Handler()
+	for _, c := range []struct {
+		path, dest string
+		want       int
+	}{{"/", "document", http.StatusOK}, {"/", "iframe", http.StatusForbidden}, {"/api/universe", "document", http.StatusForbidden}} {
+		r := httptest.NewRequest("GET", c.path, nil)
+		r.Host = "127.0.0.1:7070"
+		r.Header.Set("Sec-Fetch-Site", "cross-site")
+		r.Header.Set("Sec-Fetch-Mode", "navigate")
+		r.Header.Set("Sec-Fetch-Dest", c.dest)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != c.want {
+			t.Errorf("%s as %s: got %d, want %d", c.path, c.dest, w.Code, c.want)
+		}
+	}
+}
+
 // With namespace-scoped RBAC the universe scan is empty; namespace views must come from Load(ns).
 func TestNamespaceViewNotCutFromIncompleteUniverse(t *testing.T) {
 	cm := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "v1", "kind": "ConfigMap", "metadata": map[string]any{"name": "c", "namespace": "team"}}}

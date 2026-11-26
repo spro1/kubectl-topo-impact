@@ -109,7 +109,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'")
 		render(w, boot{Mode: "serve", Lang: s.Lang, Namespace: s.DefaultNS})
 	})
 	mux.HandleFunc("GET /api/v1/namespaces", func(w http.ResponseWriter, r *http.Request) {
@@ -189,8 +189,11 @@ func localOnly(h http.Handler) http.Handler {
 			return
 		}
 		// Browsers label every request; anything a different site triggers (an <img> or a
-		// form pointing here) is refused, even without an Origin header.
-		if f := r.Header.Get("Sec-Fetch-Site"); f != "" && f != "same-origin" && f != "none" {
+		// form pointing here) is refused, even without an Origin header. Following a link to
+		// the page itself is allowed: it is what the user sees, and framing is forbidden by CSP.
+		pageOpen := r.Method == http.MethodGet && r.URL.Path == "/" &&
+			r.Header.Get("Sec-Fetch-Mode") == "navigate" && r.Header.Get("Sec-Fetch-Dest") == "document"
+		if f := r.Header.Get("Sec-Fetch-Site"); f != "" && f != "same-origin" && f != "none" && !pageOpen {
 			http.Error(w, "forbidden cross-site request", http.StatusForbidden)
 			return
 		}
