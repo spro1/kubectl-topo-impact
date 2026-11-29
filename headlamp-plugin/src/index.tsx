@@ -8,7 +8,6 @@ import {
   registerDetailsViewSection,
   registerRoute,
   registerSidebarEntry,
-  useTranslation,
   Utils,
 } from '@kinvolk/headlamp-plugin/lib';
 import { SectionBox, SimpleTable, StatusLabel } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
@@ -102,9 +101,10 @@ const TEXT = {
 };
 type Lang = keyof typeof TEXT;
 
+// Headlamp keeps its UI language on <html lang>. The plugin i18n instance from
+// useTranslation() is null for plugins without translation files, so it cannot tell.
 function useLang(): Lang {
-  const { i18n } = useTranslation();
-  return i18n?.language?.startsWith('ko') ? 'ko' : 'en';
+  return document.documentElement.lang?.startsWith('ko') ? 'ko' : 'en';
 }
 
 // One scan per cluster and language, reused for a minute across resource pages.

@@ -24,13 +24,19 @@ make headlamp        # builds the WebAssembly module, then the plugin into headl
 
 ## Try it in Headlamp (desktop)
 
-With Headlamp running:
+Copy the build into Headlamp's user plugin folder and reload Headlamp (View → Reload).
+On macOS (Headlamp 0.46):
 
 ```sh
-make headlamp-wasm   # once, and after changes to pkg/topo
-cd headlamp-plugin
-npm start            # builds and installs the plugin into Headlamp, rebuilding on changes
+make headlamp
+mkdir -p ~/Library/"Application Support"/Headlamp/user-plugins/topo-impact
+cp headlamp-plugin/dist/main.js headlamp-plugin/package.json \
+   ~/Library/"Application Support"/Headlamp/user-plugins/topo-impact/
 ```
+
+On Linux the folder is `~/.config/Headlamp/user-plugins/`. Plugins in the `plugins/`
+folder (where `npm start` copies) are treated as development plugins and load only with
+*Plugin Development Mode* on in Headlamp's settings.
 
 ## Limits
 
