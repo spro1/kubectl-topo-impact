@@ -3,7 +3,7 @@ kind: Plugin
 metadata:
   name: topo-impact
 spec:
-  version: v0.2.2
+  version: v0.2.3
   homepage: https://github.com/spro1/kubectl-topo-impact
   shortDescription: Show why resources connect and what breaks
   description: |
@@ -22,59 +22,59 @@ spec:
       matchLabels:
         os: darwin
         arch: amd64
-    uri: https://github.com/spro1/kubectl-topo-impact/releases/download/v0.2.2/kubectl-topo_impact_0.2.2_darwin_amd64.tar.gz
-    sha256: d22b1bcecb6967408f4e0f935a125d556e525cb0205e7c11690ab69425c66e2d
+    uri: https://github.com/spro1/kubectl-topo-impact/releases/download/v0.2.3/kubectl-topo_impact_0.2.3_darwin_amd64.tar.gz
+    sha256: 2e89cf9853b686f4ff617afb452181fec1b922ff3c378f7ca086ae1e1c0ff509
     files:
-      - from: kubectl-topo_impact_0.2.2_darwin_amd64/kubectl-topo_impact
+      - from: kubectl-topo_impact_0.2.3_darwin_amd64/kubectl-topo_impact
         to: .
-      - from: kubectl-topo_impact_0.2.2_darwin_amd64/LICENSE
+      - from: kubectl-topo_impact_0.2.3_darwin_amd64/LICENSE
         to: .
     bin: kubectl-topo_impact
   - selector:
       matchLabels:
         os: darwin
         arch: arm64
-    uri: https://github.com/spro1/kubectl-topo-impact/releases/download/v0.2.2/kubectl-topo_impact_0.2.2_darwin_arm64.tar.gz
-    sha256: ea2eef5b1fbb641b9f4f9e919624d71468facfde2cbd72d4918a493056edf088
+    uri: https://github.com/spro1/kubectl-topo-impact/releases/download/v0.2.3/kubectl-topo_impact_0.2.3_darwin_arm64.tar.gz
+    sha256: 3a446df12d1bd7370f9b184b173ad992f80d8196797ab4afc6e491b6566b9d9e
     files:
-      - from: kubectl-topo_impact_0.2.2_darwin_arm64/kubectl-topo_impact
+      - from: kubectl-topo_impact_0.2.3_darwin_arm64/kubectl-topo_impact
         to: .
-      - from: kubectl-topo_impact_0.2.2_darwin_arm64/LICENSE
+      - from: kubectl-topo_impact_0.2.3_darwin_arm64/LICENSE
         to: .
     bin: kubectl-topo_impact
   - selector:
       matchLabels:
         os: linux
         arch: amd64
-    uri: https://github.com/spro1/kubectl-topo-impact/releases/download/v0.2.2/kubectl-topo_impact_0.2.2_linux_amd64.tar.gz
-    sha256: 60de60a4b27bc75815717542eb39800b62c074885671e492c084f31f99cefba5
+    uri: https://github.com/spro1/kubectl-topo-impact/releases/download/v0.2.3/kubectl-topo_impact_0.2.3_linux_amd64.tar.gz
+    sha256: a66e166d31d5d6d5318e58cb536e92a2c45b0471c572ba1ebe981b1835c8cf0f
     files:
-      - from: kubectl-topo_impact_0.2.2_linux_amd64/kubectl-topo_impact
+      - from: kubectl-topo_impact_0.2.3_linux_amd64/kubectl-topo_impact
         to: .
-      - from: kubectl-topo_impact_0.2.2_linux_amd64/LICENSE
+      - from: kubectl-topo_impact_0.2.3_linux_amd64/LICENSE
         to: .
     bin: kubectl-topo_impact
   - selector:
       matchLabels:
         os: linux
         arch: arm64
-    uri: https://github.com/spro1/kubectl-topo-impact/releases/download/v0.2.2/kubectl-topo_impact_0.2.2_linux_arm64.tar.gz
-    sha256: 9abbaaf06b5457e1db2cd8edc53fab5289cca4716b20b38a58e712ac1776301e
+    uri: https://github.com/spro1/kubectl-topo-impact/releases/download/v0.2.3/kubectl-topo_impact_0.2.3_linux_arm64.tar.gz
+    sha256: bf17adad1967afa7face70c163958a88586029613860c07522c9191ed140318c
     files:
-      - from: kubectl-topo_impact_0.2.2_linux_arm64/kubectl-topo_impact
+      - from: kubectl-topo_impact_0.2.3_linux_arm64/kubectl-topo_impact
         to: .
-      - from: kubectl-topo_impact_0.2.2_linux_arm64/LICENSE
+      - from: kubectl-topo_impact_0.2.3_linux_arm64/LICENSE
         to: .
     bin: kubectl-topo_impact
   - selector:
       matchLabels:
         os: windows
         arch: amd64
-    uri: https://github.com/spro1/kubectl-topo-impact/releases/download/v0.2.2/kubectl-topo_impact_0.2.2_windows_amd64.zip
-    sha256: af2cd765959f24cceb499430e6b2689116d1611daff95f8bbc9ebab96096ba0a
+    uri: https://github.com/spro1/kubectl-topo-impact/releases/download/v0.2.3/kubectl-topo_impact_0.2.3_windows_amd64.zip
+    sha256: a16613391bbb39718475454ee0eb040ae9e0b2d7c341a1acb50d13e4538fc18d
     files:
-      - from: kubectl-topo_impact_0.2.2_windows_amd64/kubectl-topo_impact.exe
+      - from: kubectl-topo_impact_0.2.3_windows_amd64/kubectl-topo_impact.exe
         to: .
-      - from: kubectl-topo_impact_0.2.2_windows_amd64/LICENSE
+      - from: kubectl-topo_impact_0.2.3_windows_amd64/LICENSE
         to: .
     bin: kubectl-topo_impact.exe
