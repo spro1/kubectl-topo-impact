@@ -4,3 +4,9 @@
 .DS_Store
 .ri/
 /dist/
+headlamp-plugin/node_modules/
+headlamp-plugin/dist/
+headlamp-plugin/src/generated/
+headlamp-plugin/*.tgz
+headlamp-plugin/.vscode/
+headlamp-plugin/.eslintcache
