@@ -42,6 +42,25 @@ jobs:
           sha=$(gh api "repos/$GITHUB_REPOSITORY/contents/$f?ref=main" --jq .sha)
           gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$f" -f branch=main -f sha="$sha" \
             -f message="krew: topo-impact $GITHUB_REF_NAME" -f content="$(base64 -w0 "$f")"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: headlamp-plugin/package-lock.json
+      - name: Headlamp plugin - attach the archive and add the Artifact Hub entry on main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          case "$v" in *-*) echo "pre-release, Headlamp plugin not published"; exit 0;; esac
+          make headlamp
+          hack/headlamp-release.sh "$v"
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber "dist/topo-impact-headlamp-$v.tar.gz"
+          for f in "headlamp-plugin/artifacthub/$v/artifacthub-pkg.yml" "headlamp-plugin/artifacthub/$v/README.md"; do
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/contents/$f?ref=main" --jq .sha 2>/dev/null) || sha="" # exists only on a re-run
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$f" -f branch=main ${sha:+-f sha="$sha"} \
+              -f message="Artifact Hub: topo-impact Headlamp plugin $GITHUB_REF_NAME" -f content="$(base64 -w0 "$f")"
+          done
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0

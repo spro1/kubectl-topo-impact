@@ -123,6 +123,13 @@ inside the Pod and there is no Service or Ingress: only people allowed to `port-
 namespace can open it. Values: [`deploy/helm/topo-impact`](deploy/helm/topo-impact/README.md).
 Images and charts are published to GHCR when a `v*` tag is pushed.
 
+### Option 5: inside Headlamp
+
+The [Headlamp plugin](headlamp-plugin/README.md) adds impact analysis to every resource page
+and a list of broken references to [Headlamp](https://headlamp.dev). It runs the same analysis
+in the browser, with your own permissions. Install it from Headlamp's **Plugin Catalog**
+(*topo-impact*).
+
 ### Use it as a kubectl plugin
 
 Any executable named `kubectl-topo_impact` on your `PATH` becomes `kubectl topo-impact`:

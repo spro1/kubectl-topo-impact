@@ -122,6 +122,12 @@ Ingress를 만들지 않습니다. 그 네임스페이스에서 `port-forward` �
 설정값은 [`deploy/helm/topo-impact`](deploy/helm/topo-impact/README.md)를 보세요. `v*` 태그를 푸시하면
 이미지와 차트가 GHCR에 게시됩니다.
 
+### 방법 5: Headlamp에서 사용
+
+[Headlamp 플러그인](headlamp-plugin/README.md)은 [Headlamp](https://headlamp.dev)의 모든 리소스 화면에
+영향 분석을, 사이드바에 깨진 참조 목록을 추가합니다. 같은 분석을 브라우저에서 내 권한으로 실행합니다.
+Headlamp의 **Plugin Catalog**에서 *topo-impact*로 찾아 설치합니다.
+
 ### kubectl 플러그인으로 사용
 
 `PATH`에 있는 `kubectl-topo_impact` 실행 파일은 자동으로 `kubectl topo-impact`가 됩니다.

@@ -10,3 +10,4 @@ headlamp-plugin/src/generated/
 headlamp-plugin/*.tgz
 headlamp-plugin/.vscode/
 headlamp-plugin/.eslintcache
+headlamp-plugin/*.tar.gz

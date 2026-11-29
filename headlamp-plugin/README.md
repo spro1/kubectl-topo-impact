@@ -14,6 +14,12 @@ The analysis is the same Go code as the CLI (`pkg/topo`), compiled to WebAssembl
 your browser. Data is read through Headlamp with **your own permissions**: kinds you cannot
 list are shown as unverified, not broken. Secrets are never read.
 
+## Install
+
+In Headlamp, open **Plugin Catalog**, search for *topo-impact* and install it. In-cluster
+Headlamp can load it from the release archive `topo-impact-headlamp-<version>.tar.gz`
+(see Headlamp's docs on installing plugins in a cluster).
+
 ## Build
 
 Needs Go and Node.js 20+. From the repository root:
@@ -45,3 +51,19 @@ folder (where `npm start` copies) are treated as development plugins and load on
   minute; on very large clusters the first open of a resource page takes a few seconds.
 - With namespace-scoped permissions, cluster-wide lists are denied and those kinds show as
   unverified.
+
+## Publishing (maintainers)
+
+Every `v*` tag (not pre-releases) builds the plugin, attaches
+`topo-impact-headlamp-<version>.tar.gz` to the GitHub release and commits
+`headlamp-plugin/artifacthub/<version>/` (the Artifact Hub entry with the archive's
+SHA-256) to `main` ([`hack/headlamp-release.sh`](../hack/headlamp-release.sh)).
+
+Registering with Artifact Hub is done once, by hand:
+
+1. Sign in at <https://artifacthub.io>, open **Control Panel → Repositories → Add**.
+2. Kind **Headlamp plugins**, name `topo-impact`, URL
+   `https://github.com/spro1/kubectl-topo-impact/headlamp-plugin/artifacthub`.
+3. Artifact Hub scans the folder every ~30 minutes and lists each version it finds.
+4. Optional, for the *Verified publisher* badge: add `headlamp-plugin/artifacthub/artifacthub-repo.yml`
+   with the `repositoryID` shown in the control panel.
