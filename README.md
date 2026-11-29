@@ -84,7 +84,7 @@ Pick your OS (`darwin`, `linux`) and architecture (`amd64`, `arm64`) from the
 [latest release](https://github.com/spro1/kubectl-topo-impact/releases/latest):
 
 ```sh
-VERSION=0.3.0 OS=darwin ARCH=arm64
+VERSION=0.3.1 OS=darwin ARCH=arm64
 curl -fsSLO https://github.com/spro1/kubectl-topo-impact/releases/download/v$VERSION/kubectl-topo_impact_${VERSION}_${OS}_${ARCH}.tar.gz
 tar -xzf kubectl-topo_impact_${VERSION}_${OS}_${ARCH}.tar.gz
 sudo install kubectl-topo_impact_${VERSION}_${OS}_${ARCH}/kubectl-topo_impact /usr/local/bin/
