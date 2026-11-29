@@ -65,7 +65,8 @@ Registering with Artifact Hub is done once, by hand:
 
 1. Sign in at <https://artifacthub.io>, open **Control Panel → Repositories → Add**.
 2. Kind **Headlamp plugins**, name `topo-impact`, URL
-   `https://github.com/spro1/kubectl-topo-impact/headlamp-plugin/artifacthub`.
+   `https://github.com/spro1/kubectl-topo-impact/headlamp-plugin/artifacthub`, **Branch `main`**
+   (Artifact Hub defaults to `master` and the scan fails with *couldn't find remote ref*).
 3. Artifact Hub scans the folder every ~30 minutes and lists each version it finds.
 4. Optional, for the *Verified publisher* badge: add `headlamp-plugin/artifacthub/artifacthub-repo.yml`
    with the `repositoryID` shown in the control panel.
