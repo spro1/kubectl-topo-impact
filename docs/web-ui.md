@@ -81,6 +81,7 @@ EndpointSlices and scaled-to-zero ReplicaSets are hidden by default (toggles on 
 | Click a link in the panel | Jumps to that resource (unhides its kind if needed). |
 | Problems button | Lists every problem from `check`. |
 | Rescan | Lists the namespace from the cluster again. |
+| Live dot (next to the scan time) | Green and pulsing: the view updates by itself when the cluster changes, keeping selection, view and impact panel. Grey: no `watch` permission, use **Rescan**. |
 
 ### Keyboard
 

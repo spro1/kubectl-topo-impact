@@ -72,6 +72,7 @@ select option { background: var(--panel-solid); }
 .seg button[aria-pressed=true] { background: var(--accent-bg); color: var(--accent); font-weight: 700; }
 .live { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(10, 172, 35, .6); animation: ping 2s infinite; }
+.live i.idle { background: var(--muted); animation: none; }
 @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(10, 172, 35, .55); } 80%, 100% { box-shadow: 0 0 0 8px rgba(10, 172, 35, 0); } }
 
 /* layout */
@@ -433,7 +434,7 @@ const DICT = {
     edgeOk: "Reference", edgeBad: "Broken reference", edgeUnk: "Not verified",
     scanning: "Scanning cluster…", loadFailed: "Could not load the topology", retry: "Retry",
     empty: "No resources in this namespace.", noMatch: "Nothing matches the current filters.",
-    scannedAt: "Scanned {0}", resources: "Resources", relations: "Relations",
+    scannedAt: "Scanned {0}", watching: "Live updates on: changes in the cluster appear by themselves", notWatching: "Live updates off (no watch permission): use Rescan", resources: "Resources", relations: "Relations",
     overviewHint: "Click a resource to see how it connects and why. Double-click to focus on it.",
     keys: "Keys", keySearch: "search", keyEsc: "clear selection", keyFit: "fit to screen",
     warnings: "Warnings", outgoing: "Outgoing", incoming: "Incoming", labels: "Labels", members: "Pods",
@@ -466,7 +467,7 @@ const DICT = {
     edgeOk: "참조", edgeBad: "깨진 참조", edgeUnk: "미검증 참조",
     scanning: "클러스터를 스캔하는 중…", loadFailed: "토폴로지를 불러오지 못했습니다", retry: "다시 시도",
     empty: "이 네임스페이스에 리소스가 없습니다.", noMatch: "현재 필터와 일치하는 리소스가 없습니다.",
-    scannedAt: "{0} 스캔", resources: "리소스", relations: "관계",
+    scannedAt: "{0} 스캔", watching: "실시간 갱신 켜짐: 클러스터 변경이 자동으로 반영됩니다", notWatching: "실시간 갱신 꺼짐 (watch 권한 없음): 다시 스캔을 사용하세요", resources: "리소스", relations: "관계",
     overviewHint: "리소스를 클릭하면 연결 관계와 근거를 볼 수 있습니다. 더블클릭하면 해당 리소스에 포커스합니다.",
     keys: "단축키", keySearch: "검색", keyEsc: "선택 해제", keyFit: "화면 맞춤",
     warnings: "경고", outgoing: "나가는 관계", incoming: "들어오는 관계", labels: "레이블", members: "Pod 목록",
@@ -537,24 +538,44 @@ async function api(path) {
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 }
-async function load(refresh = false) {
+// quiet: a live update. It keeps the view, the selection and an open impact analysis.
+async function load(refresh = false, quiet = false) {
   if (S.mode === "static") {
     S.graph = BOOT.data.graph; S.check = BOOT.data.check;
     const set = new Set(S.graph.nodes.map(n => n.namespace).filter(Boolean));
     S.namespaces = [...set].sort();
     return rebuild(true);
   }
-  S.loading = true; S.error = null; renderOverlay();
-  $("#refresh").disabled = true;
+  const ns = S.ns;
+  if (!quiet) { S.loading = true; S.error = null; renderOverlay(); $("#refresh").disabled = true; }
   try {
-    const p = new URLSearchParams({ namespace: S.ns, lang, refresh: refresh ? "1" : "" });
+    const p = new URLSearchParams({ namespace: ns, lang, refresh: refresh ? "1" : "" });
     const j = await api("/api/v1/graph?" + p);
-    S.graph = j.graph; S.check = j.check;
+    if (quiet && (S.level !== "galaxy" || S.ns !== ns || S.loading)) return; // the user moved on meanwhile
+    S.graph = j.graph; S.check = j.check; S.error = null;
     if (S.selected && !S.graph.nodes.some(n => n.id === S.selected)) S.selected = null;
-    if (S.impact) S.impact = null;
-  } catch (e) { S.error = e.message; S.graph = null; }
-  S.loading = false; $("#refresh").disabled = false;
-  rebuild(true);
+    if (S.impact && !quiet) S.impact = null;
+  } catch (e) { if (quiet) return; S.error = e.message; S.graph = null; }
+  if (!quiet) { S.loading = false; $("#refresh").disabled = false; }
+  rebuild(!quiet);
+  if (quiet && S.impact && !S.impactBusy) { // the blast radius may have changed too
+    if (!S.graph.nodes.some(n => n.id === S.impact.target)) return closeImpact();
+    try { S.impact.result = await api("/api/v1/impact?" + new URLSearchParams({ namespace: ns, id: S.impact.target, action: S.impact.action, lang })); renderAll(); } catch {}
+  }
+  if (!quiet) follow();
+}
+// Live updates: the server says when the watched objects changed; the current view then
+// reloads quietly. Without watch permission the stream fails and Rescan stays the way.
+let live = null, liveKey = null;
+function follow() {
+  const key = S.level === "universe" ? "*" : S.ns;
+  if (S.mode !== "serve" || !window.EventSource || key === liveKey) return;
+  if (live) live.close();
+  liveKey = key; S.watching = false; renderHeader();
+  live = new EventSource("/api/v1/events?" + new URLSearchParams(key === "*" ? { all: "1" } : { namespace: key }));
+  live.addEventListener("ready", () => { S.watching = true; renderHeader(); });
+  live.addEventListener("change", () => S.level === "universe" ? loadUniverse(false, true) : load(false, true));
+  live.onerror = () => { if (live.readyState === EventSource.CLOSED) { S.watching = false; renderHeader(); } };
 }
 async function loadNamespaces() {
   if (S.mode === "static") return;
@@ -1312,7 +1333,11 @@ function enterUniverse() {
   S.level = "universe"; S.selected = S.focus = S.impact = null; S.panel = "auto"; S.D = null;
   loadUniverse(false);
 }
-async function loadUniverse(refresh) {
+async function loadUniverse(refresh, quiet = false) {
+  if (quiet) {
+    try { const u = await api("/api/v1/universe?" + new URLSearchParams({ lang })); if (S.level === "universe" && !S.loading) { S.uni = u; renderAll(); } } catch {}
+    return;
+  }
   S.loading = true; S.error = null; renderAll();
   $("#refresh").disabled = true;
   try { S.uni = await api("/api/v1/universe?" + new URLSearchParams({ lang, refresh: refresh ? "1" : "" })); }
@@ -1323,6 +1348,7 @@ async function loadUniverse(refresh) {
   }
   S.userView = false; renderAll();
   requestAnimationFrame(fitUniverse);
+  follow();
 }
 function renderUniverseKPI() {
   const u = S.uni, el = $("#kpis"); if (!u) { el.innerHTML = ""; return; }
@@ -1576,7 +1602,7 @@ function renderHeader() {
   document.querySelectorAll("[data-layout]").forEach(b => { b.textContent = t(b.dataset.layout === "flow" ? "viewFlow" : "viewNetwork"); b.setAttribute("aria-pressed", String(b.dataset.layout === S.layout)); });
   $("#modebadge").textContent = S.mode === "static" ? t("offline") : t("live");
   const stampAt = S.level === "universe" ? S.uni && S.uni.generatedAt : S.graph && S.graph.generatedAt;
-  $("#stamp").innerHTML = stampAt ? (S.mode === "serve" ? "<i></i>" : "") + esc(t("scannedAt", new Date(stampAt).toLocaleTimeString(lang === "ko" ? "ko-KR" : "en-US", { hour: "2-digit", minute: "2-digit" }))) : "";
+  $("#stamp").innerHTML = stampAt ? (S.mode === "serve" ? `<i class="${S.watching ? "" : "idle"}" title="${esc(t(S.watching ? "watching" : "notWatching"))}"></i>` : "") + esc(t("scannedAt", new Date(stampAt).toLocaleTimeString(lang === "ko" ? "ko-KR" : "en-US", { hour: "2-digit", minute: "2-digit" }))) : "";
 }
 function renderSide() {
   $("#side").classList.toggle("uni", S.level === "universe");

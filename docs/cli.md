@@ -14,7 +14,10 @@ kubectl topo-impact serve [-n NS] [--port 7070] [--open]
 
 Starts the web UI on `127.0.0.1:PORT` (never on other interfaces). `--port 0` picks a
 free port. `--open` launches the default browser. The page opens on the universe: one scan of all
-namespaces, reused when you enter a namespace and cached until **Rescan**. `-n` only sets
+namespaces, reused when you enter a namespace and cached until **Rescan**. Against a cluster
+the page updates by itself: changes to the objects in view (watched, metadata only) trigger a
+quiet rescan that keeps your selection, view and open impact analysis. That needs `watch`
+permission; without it the dot next to the scan time is grey and **Rescan** is the way. `-n` only sets
 the default namespace. If your account cannot list across the cluster, each namespace is
 scanned on its own and the page opens on your namespace. With `-f`, the files are read once and each namespace
 is a view of the same graph. Stop with Ctrl+C. See [web-ui.md](web-ui.md).

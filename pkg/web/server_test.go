@@ -1,12 +1,14 @@
 package web
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
@@ -110,5 +112,56 @@ func TestNamespaceViewNotCutFromIncompleteUniverse(t *testing.T) {
 	get("/api/v1/universe")
 	if body := get("/api/v1/graph?namespace=team"); !strings.Contains(body, `"core/ConfigMap/team/c"`) {
 		t.Errorf("namespace view was cut from an incomplete universe: %s", body)
+	}
+}
+
+// A cluster change reaches the page as an SSE "change" event, and the next request rescans.
+func TestEventsInvalidateCache(t *testing.T) {
+	changes := make(chan struct{}, 1)
+	loads := 0
+	s := &Server{DefaultNS: "a", Debounce: time.Millisecond,
+		Load: func(context.Context, string) (*topo.Graph, error) {
+			loads++
+			return topo.Build(nil, topo.Options{}), nil
+		},
+		Watch: func(context.Context, string, bool) (<-chan struct{}, error) { return changes, nil }}
+	srv := httptest.NewServer(s.Handler())
+	defer srv.Close()
+	get := func(path string) *http.Response {
+		r, err := http.Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	get("/api/v1/graph?namespace=a").Body.Close()
+	get("/api/v1/graph?namespace=a").Body.Close()
+	if loads != 1 {
+		t.Fatalf("second request should hit the cache, loads=%d", loads)
+	}
+	ev := get("/api/v1/events?namespace=a")
+	defer ev.Body.Close()
+	if ct := ev.Header.Get("Content-Type"); ct != "text/event-stream" {
+		t.Fatalf("content type %q", ct)
+	}
+	sc := bufio.NewScanner(ev.Body)
+	next := func() string {
+		for sc.Scan() {
+			if e, ok := strings.CutPrefix(sc.Text(), "event: "); ok {
+				return e
+			}
+		}
+		return ""
+	}
+	if e := next(); e != "ready" {
+		t.Fatalf("first event %q", e)
+	}
+	changes <- struct{}{}
+	if e := next(); e != "change" {
+		t.Fatalf("event %q, want change", e)
+	}
+	get("/api/v1/graph?namespace=a").Body.Close()
+	if loads != 2 {
+		t.Fatalf("a change must drop the cached scan, loads=%d", loads)
 	}
 }

@@ -86,23 +86,12 @@ func Cluster(ctx context.Context, o ClusterOptions) ([]*unstructured.Unstructure
 	if !o.AllNamespaces {
 		opts.Namespaces = []string{ns}
 	}
-	list := append([]kindSpec{}, kinds...)
-	if o.Secrets {
-		list = append(list, kindSpec{"", "v1", "secrets", "Secret", false, true})
-	} else {
+	if !o.Secrets {
 		opts.Warnings = append(opts.Warnings, topo.M("Secrets not collected; Secret references are unverified (use --secrets=metadata)"))
 	}
-	groups, err := disc.ServerGroups()
+	list, err := kindList(disc, o.Secrets)
 	if err != nil {
-		return nil, topo.Options{}, fmt.Errorf("discovery: %w", err)
-	}
-	for _, g := range groups.Groups {
-		if g.Name == "gateway.networking.k8s.io" {
-			for _, k := range gatewayKinds {
-				k.version = g.PreferredVersion.Version
-				list = append(list, k)
-			}
-		}
+		return nil, topo.Options{}, err
 	}
 
 	var objs []*unstructured.Unstructured
@@ -128,6 +117,27 @@ func Cluster(ctx context.Context, o ClusterOptions) ([]*unstructured.Unstructure
 		objs = append(objs, items...)
 	}
 	return objs, opts, nil
+}
+
+// kindList is every kind Cluster lists (and Watch watches) on this cluster.
+func kindList(disc discovery.DiscoveryInterface, secrets bool) ([]kindSpec, error) {
+	list := append([]kindSpec{}, kinds...)
+	if secrets {
+		list = append(list, kindSpec{"", "v1", "secrets", "Secret", false, true})
+	}
+	groups, err := disc.ServerGroups()
+	if err != nil {
+		return nil, fmt.Errorf("discovery: %w", err)
+	}
+	for _, g := range groups.Groups {
+		if g.Name == "gateway.networking.k8s.io" {
+			for _, k := range gatewayKinds {
+				k.version = g.PreferredVersion.Version
+				list = append(list, k)
+			}
+		}
+	}
+	return list, nil
 }
 
 func listAll(ctx context.Context, dyn dynamic.Interface, meta metadata.Interface, k kindSpec, ns string) ([]*unstructured.Unstructured, error) {

@@ -5,11 +5,15 @@ off your machine, and is designed to work without access to Secret contents.
 
 ## What it does with the cluster
 
-- **Read-only.** The code has no write clients; it only lists. The recommended role grants
-  `list` and nothing else.
-- **Identifiable.** Requests carry `User-Agent: kube-topology-viewer/<version>`, so they
+- **Read-only.** The code has no write clients; it only lists and watches. The recommended
+  role grants `list` and `watch` and nothing else.
+- **Identifiable.** Requests carry `User-Agent: kubectl-topo-impact/<version>`, so they
   are easy to find in API server audit logs.
-- **List once.** Each kind is listed once per scan (pages of 500). There are no watches.
+- **List per scan.** Each kind is listed once per scan (pages of 500).
+- **Metadata watches, `serve` only.** While the page is open, `serve` watches object
+  metadata of the kinds in view (no specs, no Secret data) to know when to rescan. Changes
+  are gathered for 2 s into one rescan. Without `watch` permission it simply does not update
+  by itself; **Rescan** still works.
 
 ## Permissions
 

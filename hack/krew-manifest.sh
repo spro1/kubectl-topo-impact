@@ -21,7 +21,7 @@ spec:
       cross-namespace routes without a ReferenceGrant) and exit 1 for CI
     - serve: local read-only web UI on 127.0.0.1
 
-    Only needs list permission; Secrets are not read.
+    Only needs list (and watch, for live updates); Secrets are not read.
   platforms:
 EOF
 for p in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64 windows/amd64; do

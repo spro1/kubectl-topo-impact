@@ -330,6 +330,14 @@ func serve(co source.ClusterOptions, files []string, port int, open bool, lang s
 			return load(ctx, o, nil)
 		}
 		s.Namespaces = func(ctx context.Context) ([]string, error) { return source.Namespaces(ctx, co) }
+		s.Watch = func(ctx context.Context, ns string, all bool) (<-chan struct{}, error) {
+			if all {
+				ns = ""
+			} else if ns == "" {
+				ns = def
+			}
+			return source.Watch(ctx, co, ns)
+		}
 		s.LoadAll = func(ctx context.Context) (*topo.Graph, error) {
 			o := co
 			o.Namespace, o.AllNamespaces = "", true

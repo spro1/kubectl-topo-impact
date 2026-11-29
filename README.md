@@ -274,8 +274,8 @@ Full reference: [docs/cli.md](docs/cli.md).
 
 ## Permissions
 
-topo-impact only reads, and works with partial access: kinds it cannot list are skipped
-and shown as *forbidden*.
+topo-impact only reads (`list`, plus `watch` for live updates in `serve`), and works with
+partial access: kinds it cannot list are skipped and shown as *forbidden*.
 
 To run it under a dedicated, read-only identity:
 
@@ -335,14 +335,15 @@ topo-impact is not a general-purpose dashboard. Pair it with one.
   says so.
 - References are read from Pod templates; Pods of an older ReplicaSet mid-rollout and
   webhook-injected volumes are not seen.
-- Scanned once and cached; there is no live watch yet. Press **Rescan** to refresh.
+- Live updates rescan the whole view after each burst of changes (no incremental diff); on very
+  busy clusters the view refreshes every few seconds.
 
 ## Roadmap
 
 - [x] Evidence-backed graph for core, networking, Gateway API and storage kinds
 - [x] Impact analysis (delete / change / unavailable) and `check`
 - [x] Web dashboard (universe → namespace galaxies → app solar systems), offline HTML, English / Korean
-- [ ] Live updates (informers + server-sent events)
+- [x] Live updates (metadata watches + server-sent events)
 - [ ] NetworkPolicy and RBAC relations
 - [ ] Helm, Argo CD and Flux grouping
 - [x] Container image and Helm chart (port-forward access)

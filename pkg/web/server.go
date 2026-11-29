@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/spro1/kubectl-topo-impact/pkg/topo"
 )
@@ -50,8 +51,11 @@ type Server struct {
 	Load       func(ctx context.Context, ns string) (*topo.Graph, error)
 	LoadAll    func(ctx context.Context) (*topo.Graph, error) // whole cluster, for the universe view
 	Namespaces func(ctx context.Context) ([]string, error)
-	DefaultNS  string
-	Lang       string
+	// Watch signals cluster changes in ns ("" with all = every namespace) until ctx ends; nil = no live updates.
+	Watch     func(ctx context.Context, ns string, all bool) (<-chan struct{}, error)
+	Debounce  time.Duration // how long a burst of changes is gathered into one rescan (default 2s)
+	DefaultNS string
+	Lang      string
 
 	mu    sync.Mutex // one scan at a time; scans are cached per namespace until refresh
 	cache map[string]*topo.Graph
@@ -105,6 +109,79 @@ func (s *Server) graph(ctx context.Context, ns string, refresh bool) (*topo.Grap
 	return g, nil
 }
 
+// invalidate drops cached scans a change may have made stale. The universe always goes:
+// namespace views can be cut from it.
+func (s *Server) invalidate(ns string, all bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.all = nil
+	if all {
+		s.cache = nil
+	} else {
+		delete(s.cache, ns)
+	}
+}
+
+// events streams "change" (Server-Sent Events) after the cluster changed and the cache
+// was dropped, so the page reloads its view and gets a fresh scan.
+func (s *Server) events(w http.ResponseWriter, r *http.Request) {
+	if s.Watch == nil {
+		http.Error(w, "live updates not available", http.StatusNotFound)
+		return
+	}
+	q := r.URL.Query()
+	ns, all := q.Get("namespace"), q.Get("all") == "1"
+	ch, err := s.Watch(r.Context(), ns, all)
+	if err != nil {
+		reply(w, nil, err)
+		return
+	}
+	fl, _ := w.(http.Flusher)
+	send := func(msg string) bool {
+		_, err := io.WriteString(w, msg)
+		if fl != nil {
+			fl.Flush()
+		}
+		return err == nil
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-store")
+	debounce := s.Debounce
+	if debounce <= 0 {
+		debounce = 2 * time.Second
+	}
+	keepalive := time.NewTicker(30 * time.Second) // keeps port-forwards and proxies from idling out
+	defer keepalive.Stop()
+	if !send("event: ready\ndata: {}\n\n") {
+		return
+	}
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case <-keepalive.C:
+			if !send(": keepalive\n\n") {
+				return
+			}
+		case <-ch:
+			// gather a burst (a rollout touches dozens of objects) into one rescan
+			select {
+			case <-r.Context().Done():
+				return
+			case <-time.After(debounce):
+			}
+			select {
+			case <-ch: // already covered by the rescan below
+			default:
+			}
+			s.invalidate(ns, all)
+			if !send("event: change\ndata: {}\n\n") {
+				return
+			}
+		}
+	}
+}
+
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
@@ -142,6 +219,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		reply(w, topo.BuildUniverse(g.WithLang(q.Get("lang"))), nil)
 	})
+	mux.HandleFunc("GET /api/v1/events", s.events)
 	mux.HandleFunc("GET /api/v1/impact", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		g, err := s.graph(r.Context(), q.Get("namespace"), false)

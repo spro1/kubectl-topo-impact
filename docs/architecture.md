@@ -112,7 +112,7 @@ The full relation catalogue is in [relations.md](relations.md).
 | Mode | Collection | Scope | Output |
 |---|---|---|---|
 | `scan`, `graph`, `impact`, `check` | list once, then exit | `-n NS` (default: kubeconfig namespace) or `-A` | stdout / `--output FILE` |
-| `serve` | one all-namespace list for the universe, reused for each namespace; cached until **Rescan** (falls back to a per-namespace list when cluster-wide listing is denied) | whole cluster, then one namespace at a time | HTTP on `127.0.0.1` |
+| `serve` | one all-namespace list for the universe, reused for each namespace; cached until **Rescan** or a watched change (falls back to a per-namespace list when cluster-wide listing is denied) | whole cluster, then one namespace at a time | HTTP on `127.0.0.1` |
 | `-f PATH` (any command) | decode files once | namespaces found in the files | same as above |
 | `-o html` | as the command | as the command | one offline HTML file |
 
@@ -147,7 +147,7 @@ Flow view details:
 
 | Area | Original plan | Implemented | Why |
 |---|---|---|---|
-| Collection | informer + SSE incremental updates | list once; **Rescan** button | The differentiators (evidence, impact, check) do not need live updates; removes the recalculation risk noted in the review. |
+| Collection | informer + SSE incremental updates | list per scan; metadata watches only signal a change (SSE), which drops the cache and the page rescans | One scan path for Rescan and live updates, so a live view can never disagree with a fresh scan; no object cache to keep consistent. Cost: a full list per burst of changes (gathered for 2 s). |
 | UI stack | React + React Flow + elkjs | one embedded HTML file, SVG, built-in lane layout | No npm build, no CDN, works offline and inside the binary. |
 | Resolver interface | `Requires()` + `Resolve()` | a list of resolver functions | Permission handling moved to collection: a missing kind turns into `forbidden`/`unknown` edge states instead of disabling a resolver. |
 | Impact depth | hops, default 4 | non-ownership hops, default 4 | Deployment → ReplicaSet → Pod costs nothing, so Ingress is reachable at the default depth. |
