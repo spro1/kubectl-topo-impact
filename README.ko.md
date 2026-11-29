@@ -65,6 +65,18 @@ Pod → Node.
 - 클러스터에 대한 `kubectl` 접근 (또는 매니페스트 파일만)
 - 위 리소스에 대한 읽기 권한. [권한 설정](#권한-설정) 참고
 
+### krew로 설치
+
+이 저장소가 직접 [krew 인덱스](https://krew.sigs.k8s.io/docs/user-guide/custom-indexes/)를 제공합니다
+([`plugins/topo-impact.yaml`](plugins/topo-impact.yaml), 릴리스마다 자동 갱신):
+
+```sh
+kubectl krew index add topo-impact https://github.com/spro1/kubectl-topo-impact.git
+kubectl krew install topo-impact/topo-impact
+kubectl topo-impact version
+# 업데이트: kubectl krew upgrade
+```
+
 ### 방법 1: 실행 파일 내려받기 (Go 불필요)
 
 [최신 릴리스](https://github.com/spro1/kubectl-topo-impact/releases/latest)에서 OS(`darwin`, `linux`)와
@@ -124,6 +136,7 @@ kubectl topo-impact version
 
 ```sh
 make uninstall          # 또는: rm "$(command -v kubectl-topo_impact)"
+kubectl krew uninstall topo-impact   # krew로 설치한 경우
 ```
 </details>
 
@@ -304,7 +317,8 @@ topo-impact는 범용 대시보드가 아닙니다. 기존 대시보드와 함�
 - [ ] NetworkPolicy, RBAC 관계
 - [ ] Helm, Argo CD, Flux 그룹화
 - [x] 컨테이너 이미지와 Helm 차트 (port-forward 접근)
-- [ ] krew 배포, 인증이 포함된 클러스터 내 접근 (OIDC 프록시)
+- [x] krew 배포 (커스텀 인덱스)
+- [ ] 인증이 포함된 클러스터 내 접근 (OIDC 프록시)
 - [ ] 실제 트래픽을 위한 서비스 메시 / CNI 어댑터
 
 ## 문서

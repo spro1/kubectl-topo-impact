@@ -66,6 +66,18 @@ claims · HPA → workload · PDB → Pod · Pod → Node.
 - `kubectl` access to a cluster (or just manifest files)
 - Read access to the kinds above; see [Permissions](#permissions)
 
+### With krew
+
+The plugin is served from this repository's own [krew index](https://krew.sigs.k8s.io/docs/user-guide/custom-indexes/)
+([`plugins/topo-impact.yaml`](plugins/topo-impact.yaml), updated by every release):
+
+```sh
+kubectl krew index add topo-impact https://github.com/spro1/kubectl-topo-impact.git
+kubectl krew install topo-impact/topo-impact
+kubectl topo-impact version
+# later: kubectl krew upgrade
+```
+
 ### Option 1: download a binary (no Go needed)
 
 Pick your OS (`darwin`, `linux`) and architecture (`amd64`, `arm64`) from the
@@ -125,6 +137,7 @@ kubectl topo-impact version
 
 ```sh
 make uninstall          # or: rm "$(command -v kubectl-topo_impact)"
+kubectl krew uninstall topo-impact   # if installed with krew
 ```
 </details>
 
@@ -333,7 +346,8 @@ topo-impact is not a general-purpose dashboard. Pair it with one.
 - [ ] NetworkPolicy and RBAC relations
 - [ ] Helm, Argo CD and Flux grouping
 - [x] Container image and Helm chart (port-forward access)
-- [ ] krew distribution, authenticated in-cluster access (OIDC proxy)
+- [x] krew distribution (custom index)
+- [ ] Authenticated in-cluster access (OIDC proxy)
 - [ ] Service-mesh / CNI adapters for observed traffic
 
 ## Documentation
