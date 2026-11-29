@@ -3,12 +3,15 @@ package source
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/watch"
 	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/metadata"
@@ -55,14 +58,18 @@ func watchKinds(ctx context.Context, md metadata.Interface, list []kindSpec, ns 
 			target = ""
 		}
 		r := md.Resource(schema.GroupVersionResource{Group: k.group, Version: k.version, Resource: k.resource}).Namespace(target)
-		rv, w, err := start(ctx, r)
+		var seen map[types.UID]string
+		if k.metaOnly {
+			seen = map[types.UID]string{}
+		}
+		rv, w, err := start(ctx, r, seen)
 		if apierrors.IsForbidden(err) || apierrors.IsNotFound(err) {
 			continue // Cluster records these kinds as forbidden or not served
 		} else if err != nil {
 			return nil, err
 		}
 		watching++
-		go follow(ctx, r, rv, w, notify)
+		go follow(ctx, r, rv, w, seen, notify)
 	}
 	if watching == 0 {
 		return nil, ErrNoWatch
@@ -70,21 +77,54 @@ func watchKinds(ctx context.Context, md metadata.Interface, list []kindSpec, ns 
 	return ch, nil
 }
 
-// start watches from the current state: a one-item list gives the resourceVersion, so the
-// watch does not replay every existing object as ADDED.
-func start(ctx context.Context, r metadata.ResourceInterface) (string, watch.Interface, error) {
-	l, err := r.List(ctx, metav1.ListOptions{Limit: 1})
+// fingerprint is what the graph reads from a metadata-only kind (ConfigMap, Node, ...).
+// Heartbeats and leader-election renewals change only annotations or status: no rescan.
+func fingerprint(o runtime.Object) (types.UID, string, bool) {
+	a, err := meta.Accessor(o)
 	if err != nil {
-		return "", nil, err
+		return "", "", false
 	}
-	w, err := r.Watch(ctx, metav1.ListOptions{ResourceVersion: l.ResourceVersion, AllowWatchBookmarks: true})
-	return l.ResourceVersion, w, err
+	return a.GetUID(), fmt.Sprint(a.GetLabels(), a.GetOwnerReferences()), true
+}
+
+// start watches from the current state: a list gives the resourceVersion, so the watch
+// does not replay every existing object as ADDED. With seen (metadata-only kinds) the
+// list is complete and records each object's fingerprint; otherwise one item is enough.
+func start(ctx context.Context, r metadata.ResourceInterface, seen map[types.UID]string) (string, watch.Interface, error) {
+	lo := metav1.ListOptions{Limit: 1}
+	if seen != nil {
+		lo.Limit = 500
+	}
+	var rv string
+	for {
+		l, err := r.List(ctx, lo)
+		if err != nil {
+			return "", nil, err
+		}
+		if rv == "" {
+			rv = l.ResourceVersion // every page belongs to the first page's snapshot
+		}
+		if seen == nil {
+			break
+		}
+		for i := range l.Items {
+			if uid, fp, ok := fingerprint(&l.Items[i]); ok {
+				seen[uid] = fp
+			}
+		}
+		if l.Continue == "" {
+			break
+		}
+		lo.Continue = l.Continue
+	}
+	w, err := r.Watch(ctx, metav1.ListOptions{ResourceVersion: rv, AllowWatchBookmarks: true})
+	return rv, w, err
 }
 
 // follow resumes the watch from the last seen resourceVersion when the server closes it,
 // and restarts from the current state (signalling a change, since events may be missed)
 // when that version has expired.
-func follow(ctx context.Context, r metadata.ResourceInterface, rv string, w watch.Interface, notify func()) {
+func follow(ctx context.Context, r metadata.ResourceInterface, rv string, w watch.Interface, seen map[types.UID]string, notify func()) {
 	for {
 		for ev := range w.ResultChan() {
 			switch ev.Type {
@@ -98,6 +138,17 @@ func follow(ctx context.Context, r metadata.ResourceInterface, rv string, w watc
 				if a, err := meta.Accessor(ev.Object); err == nil {
 					rv = a.GetResourceVersion()
 				}
+				if seen != nil {
+					uid, fp, ok := fingerprint(ev.Object)
+					if ok && ev.Type == watch.Modified && seen[uid] == fp {
+						continue
+					}
+					if ev.Type == watch.Deleted {
+						delete(seen, uid)
+					} else if ok {
+						seen[uid] = fp
+					}
+				}
 				notify()
 			}
 		}
@@ -110,7 +161,7 @@ func follow(ctx context.Context, r metadata.ResourceInterface, rv string, w watc
 			}
 			var err error
 			if rv == "" {
-				rv, w, err = start(ctx, r)
+				rv, w, err = start(ctx, r, seen)
 				if err == nil {
 					notify()
 				}

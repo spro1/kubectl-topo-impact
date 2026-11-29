@@ -45,3 +45,40 @@ func TestWatchForbiddenEverywhere(t *testing.T) {
 		t.Fatalf("want ErrNoWatch, got %v", err)
 	}
 }
+
+// Leader-election renewals and heartbeats touch only annotations or status of metadata-only
+// kinds; they must not trigger a rescan. A label change can change the graph and must.
+func TestWatchIgnoresMetadataNoise(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	gvr := schema.GroupVersionResource{Version: "v1", Resource: "configmaps"}
+	cm := &metav1.PartialObjectMetadata{TypeMeta: metav1.TypeMeta{APIVersion: "v1", Kind: "ConfigMap"},
+		ObjectMeta: metav1.ObjectMeta{Name: "leader", Namespace: "a", UID: "u1"}}
+	c := fake.NewSimpleMetadataClient(fake.NewTestScheme())
+	if err := c.Tracker().Create(gvr, cm, "a"); err != nil {
+		t.Fatal(err)
+	}
+	ch, err := watchKinds(ctx, c, []kindSpec{{"", "v1", "configmaps", "ConfigMap", false, true}}, "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	update := func(mut func(*metav1.PartialObjectMetadata)) {
+		o := cm.DeepCopy()
+		mut(o)
+		if err := c.Tracker().Update(gvr, o, "a"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	update(func(o *metav1.PartialObjectMetadata) { o.Annotations = map[string]string{"leader": "renewed"} })
+	select {
+	case <-ch:
+		t.Fatal("an annotation-only change triggered a rescan")
+	case <-time.After(300 * time.Millisecond):
+	}
+	update(func(o *metav1.PartialObjectMetadata) { o.Labels = map[string]string{"app": "x"} })
+	select {
+	case <-ch:
+	case <-time.After(5 * time.Second):
+		t.Fatal("a label change was not signalled")
+	}
+}
