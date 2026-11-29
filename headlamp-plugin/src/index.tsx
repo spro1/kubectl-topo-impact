@@ -34,6 +34,8 @@ interface Analysis {
   problems: Problem[];
   unverified: number;
   at: Date;
+  /** Namespace the scan fell back to (namespace-scoped permissions), or null for the cluster. */
+  scope: string | null;
 }
 interface Finding {
   node: string;
@@ -107,14 +109,18 @@ function useLang(): Lang {
   return document.documentElement.lang?.startsWith('ko') ? 'ko' : 'en';
 }
 
-// One scan per cluster and language, reused for a minute across resource pages.
+// One scan per cluster and language, reused for a minute across resource pages. A scan
+// that fell back to one namespace is reused only for resources in that namespace.
 let cache: { key: string; at: number; p: Promise<Analysis> } | null = null;
 
-function analyze(lang: Lang, force = false): Promise<Analysis> {
+async function analyze(lang: Lang, force = false, namespace?: string): Promise<Analysis> {
   const key = `${Utils.getCluster()}|${lang}`;
-  if (!force && cache && cache.key === key && Date.now() - cache.at < 60_000) return cache.p;
+  if (!force && cache && cache.key === key && Date.now() - cache.at < 60_000) {
+    const a = await cache.p.catch(() => null);
+    if (a && (a.scope === null || a.scope === namespace)) return a;
+  }
   const p = (async () => {
-    const [t, snap] = await Promise.all([topo(), collect()]);
+    const [t, snap] = await Promise.all([topo(), collect(namespace)]);
     const r = call<{ graph: { nodes: GNode[] }; check: { problems: Problem[]; unverified: number } }>(
       t.load(JSON.stringify(snap.objects), JSON.stringify({ ...snap.options, lang }))
     );
@@ -125,6 +131,7 @@ function analyze(lang: Lang, force = false): Promise<Analysis> {
       problems: r.check.problems,
       unverified: r.check.unverified,
       at: new Date(),
+      scope: snap.scope,
     };
   })();
   cache = { key, at: Date.now(), p };
@@ -134,21 +141,21 @@ function analyze(lang: Lang, force = false): Promise<Analysis> {
   return p;
 }
 
-function useAnalysis(lang: Lang) {
+function useAnalysis(lang: Lang, namespace?: string) {
   const [a, setA] = useState<Analysis | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [force, setForce] = useState(0);
   useEffect(() => {
     let live = true;
     setErr(null);
-    analyze(lang, force > 0).then(
+    analyze(lang, force > 0, namespace).then(
       r => live && setA(r),
       e => live && setErr(String(e?.message || e))
     );
     return () => {
       live = false;
     };
-  }, [lang, force]);
+  }, [lang, force, namespace]);
   return { a, err, rescan: () => setForce(f => f + 1) };
 }
 
@@ -164,11 +171,12 @@ const tone = (s: Finding['severity']) =>
 function ImpactSection({ resource }: DetailsViewSectionProps) {
   const lang = useLang();
   const T = TEXT[lang];
-  const { a, err } = useAnalysis(lang);
+  const json = resource?.jsonData;
+  const ns: string | undefined = json?.metadata?.namespace;
+  const { a, err } = useAnalysis(lang, ns);
   const [action, setAction] = useState<string | null>(null);
   const [res, setRes] = useState<ImpactResult | null>(null);
   const [impactErr, setImpactErr] = useState<string | null>(null);
-  const json = resource?.jsonData;
   const id = json ? nodeId(json.apiVersion || '', json.kind, json.metadata?.namespace, json.metadata?.name) : '';
 
   useEffect(() => {
@@ -184,7 +192,7 @@ function ImpactSection({ resource }: DetailsViewSectionProps) {
     setRes(null);
     setImpactErr(null);
     try {
-      await analyze(lang); // the Go side analyzes the most recently loaded graph
+      await analyze(lang, false, ns); // the Go side analyzes the most recently loaded graph
       const t = await topo();
       setRes(call<ImpactResult>(t.impact(id, act, 4)));
     } catch (e: any) {

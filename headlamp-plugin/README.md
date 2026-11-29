@@ -49,8 +49,10 @@ folder (where `npm start` copies) are treated as development plugins and load on
 - The bundle is about 5.5 MB (4.1 MB gzipped) because it carries the WebAssembly module.
 - Each analysis lists the supported kinds across the whole cluster once and is reused for a
   minute; on very large clusters the first open of a resource page takes a few seconds.
-- With namespace-scoped permissions, cluster-wide lists are denied and those kinds show as
-  unverified.
+- With namespace-scoped permissions, a kind that cannot be listed cluster-wide is listed in
+  the namespace of the resource you are viewing; references into other namespaces then show
+  as unverified. The *Topo impact* page has no namespace to fall back to and covers only what
+  can be listed cluster-wide.
 
 ## Publishing (maintainers)
 
