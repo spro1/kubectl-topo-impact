@@ -54,7 +54,7 @@ kubectl topo-impact check [-n NS | -A] [-o text|json]
 Reports `dangling` references (not when every reference is `optional`), `owner-missing`,
 `not-permitted` (ReferenceGrant), and, against a live cluster, Services whose selector
 matches no Pods (`no-backends`) or whose endpoints are all unready (`no-endpoints`).
-Unverifiable references are counted, not reported.
+Unverifiable references (and `no-backends` when Pods could not be listed) are counted, not reported.
 
 ### `version`, `help`
 

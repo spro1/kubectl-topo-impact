@@ -17,6 +17,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/spro1/kubectl-topo-impact/pkg/source"
 	"github.com/spro1/kubectl-topo-impact/pkg/topo"
@@ -162,8 +163,20 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if secrets != "none" && secrets != "metadata" {
 		return fail(errors.New(tr("--secrets must be none or metadata")))
 	}
+	// validate before --output is created, so a typo cannot truncate an existing file
+	formats := []string{"", "text", "json"}
+	if cmd == "scan" || cmd == "graph" {
+		formats = []string{"", "json", "dot", "mermaid", "html"}
+	}
+	if !slices.Contains(formats, out) {
+		return fail(errors.New(tr("unknown output %q", out)))
+	}
+	act := topo.Action(action)
+	if act != topo.Delete && act != topo.Change && act != topo.Unavailable {
+		return fail(errors.New(tr("--action must be delete, change or unavailable")))
+	}
 	co := source.ClusterOptions{Kubeconfig: kubeconfig, Context: kctx, Namespace: ns, AllNamespaces: all,
-		Secrets: secrets == "metadata", UserAgent: "kube-topology-viewer/" + version, Lang: lang}
+		Secrets: secrets == "metadata", UserAgent: "kubectl-topo-impact/" + version, Lang: lang}
 
 	if cmd == "serve" {
 		return serve(co, files, port, open, lang, stdout, stderr)
@@ -181,14 +194,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	w := stdout
+	var f *os.File
 	if outFile != "" {
-		f, err := os.Create(outFile)
-		if err != nil {
+		if f, err = os.Create(outFile); err != nil {
 			return fail(err)
 		}
-		defer f.Close()
 		w = f
 	}
+	code := 0
 
 	switch cmd {
 	case "scan", "graph":
@@ -211,17 +224,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 			err = topo.WriteMermaid(w, g)
 		case "html":
 			err = web.WriteHTML(w, g, lang)
-		default:
-			return fail(errors.New(tr("unknown output %q", out)))
 		}
 	case "impact":
 		id, err2 := g.Lookup(pos[0], ns)
 		if err2 != nil {
 			return fail(err2)
-		}
-		act := topo.Action(action)
-		if act != topo.Delete && act != topo.Change && act != topo.Unavailable {
-			return fail(errors.New(tr("--action must be delete, change or unavailable")))
 		}
 		if depth == 0 {
 			depth = 4
@@ -239,14 +246,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 		} else {
 			printCheck(w, res, tr)
 		}
-		if err == nil && len(res.Problems) > 0 {
-			return 1
+		if len(res.Problems) > 0 {
+			code = 1
+		}
+	}
+	if f != nil {
+		if cerr := f.Close(); err == nil {
+			err = cerr // a failed close can mean the file was not fully written
 		}
 	}
 	if err != nil {
 		return fail(err)
 	}
-	return 0
+	return code
 }
 
 func load(ctx context.Context, co source.ClusterOptions, files []string) (*topo.Graph, error) {
@@ -334,7 +346,7 @@ func serve(co source.ClusterOptions, files []string, port int, open bool, lang s
 	if open {
 		openBrowser(url)
 	}
-	srv := &http.Server{Handler: s.Handler()}
+	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		c := make(chan os.Signal, 1)
 		signal.Notify(c, os.Interrupt)

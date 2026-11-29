@@ -45,7 +45,7 @@ func WriteMermaid(w io.Writer, g *Graph) error {
 	idx := map[NodeID]string{}
 	for i, n := range g.Nodes {
 		idx[n.ID] = fmt.Sprintf("n%d", i)
-		fmt.Fprintf(&b, "  n%d[\"%s<br/>%s\"]\n", i, n.Kind, nsName(n))
+		fmt.Fprintf(&b, "  n%d[\"%s<br/>%s\"]\n", i, mmEsc.Replace(n.Kind), mmEsc.Replace(nsName(n)))
 	}
 	for _, e := range g.Edges {
 		arrow := "-->"
@@ -57,6 +57,9 @@ func WriteMermaid(w io.Writer, g *Graph) error {
 	_, err := io.WriteString(w, b.String())
 	return err
 }
+
+// mmEsc keeps names from manifests inside a Mermaid label (no closing quote, no raw HTML, one line).
+var mmEsc = strings.NewReplacer(`"`, "#quot;", "<", "#lt;", ">", "#gt;", "\n", " ", "\r", " ")
 
 func nsName(n *Node) string {
 	if n.Namespace == "" {

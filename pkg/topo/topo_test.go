@@ -300,3 +300,32 @@ func TestManifestImpactNamesItsLimit(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// Without permission to list Pods, a Service with a selector is unverified, not broken.
+func TestServiceBackendsUnverifiedWithoutPods(t *testing.T) {
+	svc := obj("v1", "Service", "a", "s", map[string]any{"spec": map[string]any{"selector": map[string]any{"app": "x"}}})
+	for name, opts := range map[string]topo.Options{
+		"forbidden":     {Live: true, Forbidden: map[string]bool{"core/Pod": true}},
+		"not collected": {Live: true, Collected: map[string]bool{"core/Service": true}},
+	} {
+		r := topo.Check(topo.Build([]*unstructured.Unstructured{svc}, opts))
+		if len(r.Problems) != 0 || r.Unverified != 1 {
+			t.Errorf("%s: problems %+v, unverified %d", name, r.Problems, r.Unverified)
+		}
+	}
+	r := topo.Check(topo.Build([]*unstructured.Unstructured{svc}, topo.Options{Live: true}))
+	if len(r.Problems) != 1 || r.Problems[0].Code != "no-backends" {
+		t.Errorf("listed Pods, none match: want no-backends, got %+v", r.Problems)
+	}
+}
+
+// Names from manifests cannot break out of a Mermaid label.
+func TestMermaidEscapesNames(t *testing.T) {
+	pod := obj("v1", "Pod", "ns", "p", map[string]any{"spec": map[string]any{"containers": []any{map[string]any{"name": "c",
+		"envFrom": []any{map[string]any{"configMapRef": map[string]any{"name": "x\"]\nclick n0 href \"javascript:alert(1)\"\n<img>"}}}}}}})
+	var b bytes.Buffer
+	topo.WriteMermaid(&b, topo.Build([]*unstructured.Unstructured{pod}, topo.Options{}))
+	if s := b.String(); strings.Count(s, "\n") != 4 || strings.Contains(s, "<img") || strings.Count(s, `"`) != 4 {
+		t.Errorf("label escaped its quotes:\n%s", s)
+	}
+}

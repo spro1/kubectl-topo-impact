@@ -64,6 +64,8 @@ func Check(g *Graph) CheckResult {
 			}
 		}
 		switch {
+		case hasSelector && len(b) == 0 && g.absentState("", "Pod", n.Namespace) != Dangling:
+			res.Unverified++ // Pods not listed (forbidden or not collected): no backends is unknown, not broken
 		case hasSelector && len(b) == 0:
 			res.Problems = append(res.Problems, Problem{"no-backends", n.ID, g.t("selector matches no Pods"), "spec.selector"})
 		case len(b) > 0 && ready == 0:
