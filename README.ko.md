@@ -6,7 +6,7 @@
 
 **Kubernetes 리소스가 왜 연결됐는지 보여 주고, 바꾸기 전에 무엇이 깨지는지 알려 줍니다.**
 
-[![Go](https://img.shields.io/badge/Go-1.27.4+-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Go](https://img.shields.io/badge/Go-1.27.5+-00ADD8?logo=go&logoColor=white)](go.mod)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-tested%201.35-326CE5?logo=kubernetes&logoColor=white)](docs/architecture.md#performance-measured)
 [![Status](https://img.shields.io/badge/status-alpha-orange)](#로드맵)
 [![CI](https://github.com/spro1/kubectl-topo-impact/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
@@ -61,7 +61,7 @@ Pod → Node.
 
 ### 요구 사항
 
-- 빌드용 Go **1.27.4 이상** (낮은 버전은 1.27.4를 자동으로 내려받습니다. 보안 수정이 포함된 버전입니다)
+- 빌드용 Go **1.27.5 이상** (낮은 버전은 1.27.5를 자동으로 내려받습니다. 보안 수정이 포함된 버전입니다)
 - 클러스터에 대한 `kubectl` 접근 (또는 매니페스트 파일만)
 - 위 리소스에 대한 읽기 권한. [권한 설정](#권한-설정) 참고
 

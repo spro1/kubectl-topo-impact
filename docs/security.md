@@ -78,7 +78,7 @@ standard library, or any module that ends up in the binary.
 
 | Layer | Choice | How it stays clean |
 |---|---|---|
-| Go toolchain | `go 1.27.4` in `go.mod` (minimum patch with current stdlib fixes) | Older local Go downloads this version automatically (`GOTOOLCHAIN=auto`) |
+| Go toolchain | `go 1.27.5` in `go.mod` (minimum patch with current stdlib fixes) | Older local Go downloads this version automatically (`GOTOOLCHAIN=auto`) |
 | Direct modules | `k8s.io/api`, `k8s.io/apimachinery`, `k8s.io/client-go` (latest release) | Upgraded together, as Kubernetes ships them |
 | Indirect modules | as pinned by client-go, except where a fix requires newer (`golang.org/x/net`, `golang.org/x/text`) | Only vulnerable modules are bumped, to stay inside the versions client-go is tested with |
 | Web UI | no third-party JavaScript or CSS, no CDN | Nothing to patch on the front end |
