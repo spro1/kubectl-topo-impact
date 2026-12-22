@@ -6,7 +6,7 @@
 
 **See why your Kubernetes resources are connected, and what breaks before you change them.**
 
-[![Go](https://img.shields.io/badge/Go-1.27.4+-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Go](https://img.shields.io/badge/Go-1.27.5+-00ADD8?logo=go&logoColor=white)](go.mod)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-tested%201.35-326CE5?logo=kubernetes&logoColor=white)](docs/architecture.md#performance-measured)
 [![Status](https://img.shields.io/badge/status-alpha-orange)](#roadmap)
 [![CI](https://github.com/spro1/kubectl-topo-impact/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
@@ -62,7 +62,7 @@ claims · HPA → workload · PDB → Pod · Pod → Node.
 
 ### Requirements
 
-- Go **1.27.4+** to build (older Go downloads 1.27.4 automatically; it carries security fixes)
+- Go **1.27.5+** to build (older Go downloads 1.27.5 automatically; it carries security fixes)
 - `kubectl` access to a cluster (or just manifest files)
 - Read access to the kinds above; see [Permissions](#permissions)
 
@@ -84,7 +84,7 @@ Pick your OS (`darwin`, `linux`) and architecture (`amd64`, `arm64`) from the
 [latest release](https://github.com/spro1/kubectl-topo-impact/releases/latest):
 
 ```sh
-VERSION=0.3.1 OS=darwin ARCH=arm64
+VERSION=0.3.2 OS=darwin ARCH=arm64
 curl -fsSLO https://github.com/spro1/kubectl-topo-impact/releases/download/v$VERSION/kubectl-topo_impact_${VERSION}_${OS}_${ARCH}.tar.gz
 tar -xzf kubectl-topo_impact_${VERSION}_${OS}_${ARCH}.tar.gz
 sudo install kubectl-topo_impact_${VERSION}_${OS}_${ARCH}/kubectl-topo_impact /usr/local/bin/
