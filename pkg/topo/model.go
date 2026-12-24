@@ -200,7 +200,6 @@ func (g *Graph) Complete() bool { return len(g.opts.Forbidden) == 0 }
 
 func (g *Graph) Node(id NodeID) *Node  { return g.byID[id] }
 func (g *Graph) Out(id NodeID) []*Edge { return g.out[id] }
-func (g *Graph) In(id NodeID) []*Edge  { return g.in[id] }
 func (g *Graph) object(id NodeID) map[string]any {
 	if u := g.obj[id]; u != nil {
 		return u.Object

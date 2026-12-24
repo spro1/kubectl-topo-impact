@@ -3,6 +3,7 @@ package source
 import (
 	"context"
 	"fmt"
+	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -185,6 +186,8 @@ func listAll(ctx context.Context, dyn dynamic.Interface, meta metadata.Interface
 	}
 }
 
+const requestTimeout = 30 * time.Second
+
 func config(o ClusterOptions) (*rest.Config, string, error) {
 	rules := clientcmd.NewDefaultClientConfigLoadingRules()
 	rules.ExplicitPath = o.Kubeconfig
@@ -194,6 +197,7 @@ func config(o ClusterOptions) (*rest.Config, string, error) {
 		return nil, "", err
 	}
 	rc.UserAgent = o.UserAgent
+	rc.Timeout = requestTimeout // per request: an unresponsive API server must not hang a scan forever
 	ns := o.Namespace
 	if ns == "" && !o.AllNamespaces {
 		if ns, _, err = cc.Namespace(); err != nil {

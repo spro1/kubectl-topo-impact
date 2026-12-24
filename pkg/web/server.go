@@ -54,6 +54,7 @@ type Server struct {
 	// Watch signals cluster changes in ns ("" with all = every namespace) until ctx ends; nil = no live updates.
 	Watch     func(ctx context.Context, ns string, all bool) (<-chan struct{}, error)
 	Debounce  time.Duration // how long a burst of changes is gathered into one rescan (default 2s)
+	MinRescan time.Duration // least time between two rescans of one viewer, however busy the cluster (default 10s)
 	DefaultNS string
 	Lang      string
 
@@ -150,6 +151,11 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	if debounce <= 0 {
 		debounce = 2 * time.Second
 	}
+	minRescan := s.MinRescan
+	if minRescan <= 0 {
+		minRescan = 10 * time.Second
+	}
+	var last time.Time                            // when this viewer was last told to rescan
 	keepalive := time.NewTicker(30 * time.Second) // keeps port-forwards and proxies from idling out
 	defer keepalive.Stop()
 	if !send("event: ready\ndata: {}\n\n") {
@@ -168,13 +174,14 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 			select {
 			case <-r.Context().Done():
 				return
-			case <-time.After(debounce):
+			case <-time.After(max(debounce, minRescan-time.Since(last))):
 			}
 			select {
 			case <-ch: // already covered by the rescan below
 			default:
 			}
 			s.invalidate(ns, all)
+			last = time.Now()
 			if !send("event: change\ndata: {}\n\n") {
 				return
 			}

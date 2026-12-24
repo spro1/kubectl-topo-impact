@@ -13,6 +13,8 @@ func TestBadFlagKeepsOutputFile(t *testing.T) {
 	for _, args := range [][]string{
 		{"scan", "-f", "../../examples/demo", "-o", "yaml", "--output", out},
 		{"impact", "service/web", "-f", "../../examples/demo", "--action", "nuke", "--output", out},
+		{"graph", "service/web", "-f", "../../examples/demo", "--direction", "sideways", "--output", out},
+		{"graph", "service/no-such-name", "-f", "../../examples/demo", "--output", out},
 	} {
 		if code := run(args, io.Discard, io.Discard); code != 2 {
 			t.Errorf("%v: exit %d, want 2", args, code)

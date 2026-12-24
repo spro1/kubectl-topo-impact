@@ -14,8 +14,6 @@ import (
 	"fmt"
 	"syscall/js"
 
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-
 	"github.com/spro1/kubectl-topo-impact/pkg/topo"
 )
 
@@ -37,8 +35,8 @@ func load(_ js.Value, args []js.Value) any {
 	if len(args) < 1 {
 		return fail("load(objectsJSON, optionsJSON)")
 	}
-	var raw []map[string]any
-	if err := json.Unmarshal([]byte(args[0].String()), &raw); err != nil {
+	objs, err := topo.Decode([]byte(args[0].String()))
+	if err != nil {
 		return fail("objects: %v", err)
 	}
 	var opts topo.Options // field names match case-insensitively: {"live":true,"forbidden":{"core/Secret":true}}
@@ -46,10 +44,6 @@ func load(_ js.Value, args []js.Value) any {
 		if err := json.Unmarshal([]byte(args[1].String()), &opts); err != nil {
 			return fail("options: %v", err)
 		}
-	}
-	objs := make([]*unstructured.Unstructured, 0, len(raw))
-	for _, o := range raw {
-		objs = append(objs, &unstructured.Unstructured{Object: o})
 	}
 	g = topo.Build(objs, opts)
 	return out(map[string]any{"graph": g, "check": topo.Check(g)})

@@ -175,6 +175,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if act != topo.Delete && act != topo.Change && act != topo.Unavailable {
 		return fail(errors.New(tr("--action must be delete, change or unavailable")))
 	}
+	if !slices.Contains([]string{"up", "down", "both"}, dir) {
+		return fail(errors.New(tr("--direction must be up, down or both")))
+	}
 	co := source.ClusterOptions{Kubeconfig: kubeconfig, Context: kctx, Namespace: ns, AllNamespaces: all,
 		Secrets: secrets == "metadata", UserAgent: "kubectl-topo-impact/" + version, Lang: lang}
 
@@ -193,6 +196,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, tr("warning: %s", w))
 	}
 
+	var id topo.NodeID
+	if cmd == "graph" || cmd == "impact" { // before --output is created, so a wrong name cannot truncate an existing file
+		if id, err = g.Lookup(pos[0], ns); err != nil {
+			return fail(err)
+		}
+	}
 	w := stdout
 	var f *os.File
 	if outFile != "" {
@@ -206,10 +215,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch cmd {
 	case "scan", "graph":
 		if cmd == "graph" {
-			id, err := g.Lookup(pos[0], ns)
-			if err != nil {
-				return fail(err)
-			}
 			if depth == 0 {
 				depth = 2
 			}
@@ -226,10 +231,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 			err = web.WriteHTML(w, g, lang)
 		}
 	case "impact":
-		id, err2 := g.Lookup(pos[0], ns)
-		if err2 != nil {
-			return fail(err2)
-		}
 		if depth == 0 {
 			depth = 4
 		}

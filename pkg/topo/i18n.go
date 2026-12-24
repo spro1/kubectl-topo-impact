@@ -95,6 +95,7 @@ var ko = map[string]string{
 	"--lang must be en or ko":                                "--lang은 en 또는 ko여야 합니다",
 	"unknown output %q":                                      "알 수 없는 출력 형식 %q",
 	"--action must be delete, change or unavailable":         "--action은 delete, change, unavailable 중 하나여야 합니다",
+	"--direction must be up, down or both":                   "--direction은 up, down, both 중 하나여야 합니다",
 	"Target  %s %s  (%s)":                                    "대상  %s %s  (%s)",
 	"Direct impact":                                          "직접 영향",
 	"Indirect impact":                                        "간접 영향",

@@ -3,6 +3,8 @@ package source
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -80,5 +82,18 @@ func TestWatchIgnoresMetadataNoise(t *testing.T) {
 	case <-ch:
 	case <-time.After(5 * time.Second):
 		t.Fatal("a label change was not signalled")
+	}
+}
+
+// Every request is bounded, so a silent API server cannot hang a scan; only the watch client is not.
+func TestRequestTimeout(t *testing.T) {
+	kc := filepath.Join(t.TempDir(), "config")
+	os.WriteFile(kc, []byte("apiVersion: v1\nkind: Config\ncurrent-context: c\nclusters: [{name: c, cluster: {server: \"http://127.0.0.1:1\"}}]\ncontexts: [{name: c, context: {cluster: c}}]\n"), 0o600)
+	rc, _, err := config(ClusterOptions{Kubeconfig: kc})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rc.Timeout != 30*time.Second || unbounded(rc).Timeout != 0 || rc.Timeout == 0 {
+		t.Errorf("timeout %v, for watches %v; want 30s and none", rc.Timeout, unbounded(rc).Timeout)
 	}
 }
