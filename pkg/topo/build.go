@@ -10,10 +10,25 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	utiljson "k8s.io/apimachinery/pkg/util/json"
 )
 
 // Build turns objects into a graph. Objects are only read; env literal values
 // and other spec content never reach the output.
+// Decode reads a JSON array of objects for Build. Whole numbers become int64, as the API
+// clients give them: encoding/json gives float64 and every replica count then reads as 0.
+func Decode(data []byte) ([]*unstructured.Unstructured, error) {
+	var raw []map[string]any
+	if err := utiljson.Unmarshal(data, &raw); err != nil {
+		return nil, err
+	}
+	objs := make([]*unstructured.Unstructured, 0, len(raw))
+	for _, o := range raw {
+		objs = append(objs, &unstructured.Unstructured{Object: o})
+	}
+	return objs, nil
+}
+
 func Build(objs []*unstructured.Unstructured, o Options) *Graph {
 	g := &Graph{
 		SchemaVersion: SchemaVersion,

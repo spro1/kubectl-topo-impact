@@ -15,6 +15,7 @@ import (
 	"k8s.io/apimachinery/pkg/watch"
 	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/metadata"
+	"k8s.io/client-go/rest"
 )
 
 // ErrNoWatch means no kind could be watched (no watch permission): live updates are off.
@@ -28,11 +29,11 @@ func Watch(ctx context.Context, o ClusterOptions, ns string) (<-chan struct{}, e
 	if err != nil {
 		return nil, err
 	}
-	md, err := metadata.NewForConfig(rc)
+	disc, err := discovery.NewDiscoveryClientForConfig(rc)
 	if err != nil {
 		return nil, err
 	}
-	disc, err := discovery.NewDiscoveryClientForConfig(rc)
+	md, err := metadata.NewForConfig(unbounded(rc))
 	if err != nil {
 		return nil, err
 	}
@@ -41,6 +42,14 @@ func Watch(ctx context.Context, o ClusterOptions, ns string) (<-chan struct{}, e
 		return nil, err
 	}
 	return watchKinds(ctx, md, list, ns)
+}
+
+// unbounded is rc without the request timeout, which would cut each long-lived watch off.
+// The lists that set a watch up are bounded in start instead.
+func unbounded(rc *rest.Config) *rest.Config {
+	c := rest.CopyConfig(rc)
+	c.Timeout = 0
+	return c
 }
 
 func watchKinds(ctx context.Context, md metadata.Interface, list []kindSpec, ns string) (<-chan struct{}, error) {
@@ -97,7 +106,9 @@ func start(ctx context.Context, r metadata.ResourceInterface, seen map[types.UID
 	}
 	var rv string
 	for {
-		l, err := r.List(ctx, lo)
+		lctx, cancel := context.WithTimeout(ctx, requestTimeout)
+		l, err := r.List(lctx, lo)
+		cancel()
 		if err != nil {
 			return "", nil, err
 		}

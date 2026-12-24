@@ -165,3 +165,31 @@ func TestEventsInvalidateCache(t *testing.T) {
 		t.Fatalf("a change must drop the cached scan, loads=%d", loads)
 	}
 }
+
+// A busy cluster signals changes without pause; a viewer is told to rescan at most once per MinRescan.
+func TestEventsMinRescan(t *testing.T) {
+	changes := make(chan struct{}, 1)
+	s := &Server{DefaultNS: "a", Debounce: time.Millisecond, MinRescan: 300 * time.Millisecond,
+		Watch: func(context.Context, string, bool) (<-chan struct{}, error) { return changes, nil }}
+	srv := httptest.NewServer(s.Handler())
+	defer srv.Close()
+	ev, err := http.Get(srv.URL + "/api/v1/events?namespace=a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ev.Body.Close()
+	sc := bufio.NewScanner(ev.Body)
+	var at []time.Time
+	for len(at) < 2 && sc.Scan() {
+		switch sc.Text() {
+		case "event: ready":
+			changes <- struct{}{}
+		case "event: change":
+			at = append(at, time.Now())
+			changes <- struct{}{}
+		}
+	}
+	if len(at) < 2 || at[1].Sub(at[0]) < 250*time.Millisecond {
+		t.Fatalf("rescans not spaced by MinRescan: %v", at)
+	}
+}

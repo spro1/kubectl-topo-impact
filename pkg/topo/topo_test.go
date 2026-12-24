@@ -329,3 +329,16 @@ func TestMermaidEscapesNames(t *testing.T) {
 		t.Errorf("label escaped its quotes:\n%s", s)
 	}
 }
+
+// Objects that arrive as JSON text keep their counts: decoded as float64 they would all read as 0.
+func TestDecodeKeepsCounts(t *testing.T) {
+	objs, err := topo.Decode([]byte(`[{"apiVersion":"apps/v1","kind":"Deployment","metadata":{"name":"d","namespace":"a"},
+		"spec":{"replicas":3},"status":{"readyReplicas":3}}]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := topo.Build(objs, topo.Options{Live: true})
+	if n := g.Nodes[0]; n.Status != topo.Healthy || n.Reason != "3/3 ready" {
+		t.Errorf("got %s %q, want Healthy 3/3 ready", n.Status, n.Reason)
+	}
+}
