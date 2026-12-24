@@ -195,23 +195,25 @@ func convert[T any](m map[string]any) (*T, error) {
 func status(kind string, u *unstructured.Unstructured) (Status, string, map[string]any) {
 	switch kind {
 	case "Pod":
-		p, err := convert[corev1.Pod](u.Object)
+		// only the status: converting the whole Pod took a third of the build
+		m, _, _ := unstructured.NestedMap(u.Object, "status")
+		st, err := convert[corev1.PodStatus](m)
 		if err != nil {
 			return Unknown, "", nil
 		}
 		ready := false
-		for _, c := range p.Status.Conditions {
+		for _, c := range st.Conditions {
 			if c.Type == corev1.PodReady && c.Status == corev1.ConditionTrue {
 				ready = true
 			}
 		}
-		sum := map[string]any{"ready": ready, "phase": string(p.Status.Phase)}
-		for _, cs := range p.Status.ContainerStatuses {
+		sum := map[string]any{"ready": ready, "phase": string(st.Phase)}
+		for _, cs := range st.ContainerStatuses {
 			if w := cs.State.Waiting; w != nil && w.Reason != "" && w.Reason != "ContainerCreating" {
 				return Degraded, w.Reason, sum
 			}
 		}
-		switch p.Status.Phase {
+		switch st.Phase {
 		case corev1.PodRunning:
 			if ready {
 				return Healthy, "", sum

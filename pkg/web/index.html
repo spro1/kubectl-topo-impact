@@ -637,12 +637,12 @@ function derive() {
   if (S.focus && !nodes.has(S.focus)) S.focus = null;
   if (S.focus) {
     const keep = new Set([S.focus]);
-    let frontier = [S.focus];
+    let frontier = new Set([S.focus]);
     for (let i = 0; i < S.depth; i++) {
-      const next = [];
+      const next = new Set();
       for (const e of edges.values()) {
-        if (S.dir !== "up" && frontier.includes(e.source) && !keep.has(e.target)) { keep.add(e.target); next.push(e.target); }
-        if (S.dir !== "down" && frontier.includes(e.target) && !keep.has(e.source)) { keep.add(e.source); next.push(e.source); }
+        if (S.dir !== "up" && frontier.has(e.source) && !keep.has(e.target)) { keep.add(e.target); next.add(e.target); }
+        if (S.dir !== "down" && frontier.has(e.target) && !keep.has(e.source)) { keep.add(e.source); next.add(e.source); }
       }
       frontier = next;
     }
